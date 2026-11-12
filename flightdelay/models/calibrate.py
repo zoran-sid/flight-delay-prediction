@@ -1,0 +1,15 @@
+"""概率校准：让“预测 30% 会延误”的航班里真的有大约 30% 延误。维护：LSY。"""
+
+from __future__ import annotations
+
+from ..todo import pending
+
+
+def calibrate(model, X_valid, y_valid, method: str = "isotonic"):
+    """用验证期数据校准一个已训练的模型，返回带 predict_proba 的新模型；不重新训练、不修改原模型。
+
+    建议用 sklearn.calibration.CalibratedClassifierCV 包住 sklearn.frozen.FrozenEstimator(model)。
+    method 为 "isotonic" 或 "sigmoid"。
+    注意：校准用了验证期的标签，所以校准后模型在验证期的指标偏乐观，结论以测试期为准。
+    """
+    pending("LSY", "calibrate 概率校准")

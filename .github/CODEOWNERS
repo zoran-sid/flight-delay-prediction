@@ -1,0 +1,28 @@
+# 改动某人负责的文件时，GitHub 自动请求该成员审阅（通知用，不强制批准）。
+# 文件归属以 docs/team-tasks.md 第 2 节为准；两处修改时保持一致。后面的规则覆盖前面的规则。
+#
+# 成员账号：ZC @zoran-sid。其余四位的 GitHub 账号确定后，把下面各行开头的 "# " 去掉并填入账号。
+
+# 默认：整合负责人 ZC（共享文件、文档、CI）
+*                           @zoran-sid
+
+# YHT：数据获取、清洗与质量
+# /flightdelay/data/        @YHT账号
+# /tests/yht/               @YHT账号
+# /reports/yht/             @YHT账号
+# /docs/data.md             @YHT账号
+
+# GSB：探索分析、统计关联与模型解释
+# /flightdelay/eda/         @GSB账号
+# /tests/gsb/               @GSB账号
+# /reports/gsb/             @GSB账号
+
+# TYX：特征工程与防泄漏
+# /flightdelay/features/    @TYX账号
+# /tests/tyx/               @TYX账号
+# /reports/tyx/             @TYX账号
+
+# LSY：基线、模型、调参与校准
+# /flightdelay/models/      @LSY账号
+# /tests/lsy/               @LSY账号
+# /reports/lsy/             @LSY账号
