@@ -13,7 +13,7 @@
 | `GroupRateBaseline` | |
 | `tune` 与调参记录 | |
 | `calibrate` | |
-| 树模型 `hgb` 及参数选择 | |
+| LightGBM 搜索空间与参数选择 | |
 
 ## 主要发现
 

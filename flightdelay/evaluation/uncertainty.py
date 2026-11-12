@@ -16,6 +16,9 @@ def bootstrap_ci(
     取这些值的 (1−level)/2 和 (1+level)/2 分位数，返回 (low, high)。
 
     用 np.random.default_rng(seed) 抽样，保证结果可复现；重抽到只有一个类别的样本跳过。
+
+    局限：这里按航班重抽，没有考虑同一天的航班会一起受天气影响，所以区间偏窄。
+    测试期只有 8 天，结果在不同日子之间的波动见 slices_by_flight_date.csv，两者要一起报告。
     """
     pending("ZC", "bootstrap_ci 自助法置信区间")
 

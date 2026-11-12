@@ -7,7 +7,7 @@ import pytest
 from flightdelay import sample
 from flightdelay.config import Workspace
 
-N = 1500
+N = 3000
 
 
 @pytest.hookimpl(wrapper=True)

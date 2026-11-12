@@ -6,13 +6,13 @@
 | --- | --- | --- |
 | `main` | 可提交的稳定版本 | 只由 ZC 从 `develop` 合并 |
 | `develop` | 日常集成，仓库默认分支 | 只合并成员分支的 PR，保持 CI 通过 |
-| `<缩写>/<主题>` | 个人工作，如 `tyx/history-features` | 从最新 `develop` 创建，PR 到 `develop`，合并后删除 |
+| `<缩写>/<主题>` | 个人工作，如 `tyx/inbound-features` | 从最新 `develop` 创建，PR 到 `develop`，合并后删除 |
 
 ## 2 一次完整的工作循环
 
 ```bash
 git switch develop && git pull --ff-only
-git switch -c tyx/history-features
+git switch -c tyx/inbound-features
 
 # 实现一个待完成函数，直到它的验收测试通过
 python -m pytest tests/tyx
@@ -21,8 +21,8 @@ python -m pytest tests/tyx
 python -m pytest
 python main.py all --sample
 
-git add -A && git commit -m "feat(features): add history delay-rate features"
-git push -u origin tyx/history-features
+git add -A && git commit -m "feat(features): add inbound aircraft features"
+git push -u origin tyx/inbound-features
 gh pr create --base develop --fill
 ```
 
@@ -33,6 +33,7 @@ gh pr create --base develop --fill
 - 只改自己负责的文件（见 [任务安排](team-tasks.md) 第 2 节和 `.github/CODEOWNERS`）。
 - 发现别人模块的问题：开 issue 并 @ 对方，不直接改。
 - 共享文件（`config.py`、`schema.py`、`sample.py`、`pipeline.py`、`requirements.txt`）的改动走 [contract PR](contracts.md)。
+- `data/flights.parquet` 不要改动；需要调整数据范围时走 contract PR，由 ZC 重新生成。
 - `reports/` 下的图表由 ZC 在真实数据上统一重跑后提交，避免每个人各提交一份不同的结果。自己的 `reports/<缩写>/summary.md` 自己提交。
 - 个人 Notebook 可以放在 `notebooks/<缩写>/`，提交前清空输出；正式结果必须能由 `python main.py all` 重新生成。
 

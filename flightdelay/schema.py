@@ -78,12 +78,16 @@ SCHEDULE_COLUMNS = {
     "dest_state": "str",
     "crs_dep_time": "int",  # 当地时间 hhmm
     "crs_arr_time": "int",  # 当地时间 hhmm
-    "crs_dep_ts": "datetime",  # 计划起飞时刻（出发地当地时间）
+    "crs_dep_ts": "datetime",  # 计划起飞时刻（出发地时钟）
+    "crs_arr_ts": "datetime",  # 计划到达时刻（到达地时钟）
+    "clock_shift_min": "float",  # 到达地时钟比出发地时钟快多少分钟（时差）
     "crs_elapsed_time": "float",  # 分钟，可缺失
     "distance": "float",  # 英里
 }
-# 航班结束后才知道的结果：不能直接做特征，只能经“严格早于当天”的历史统计使用
+# 事后字段：起飞或到达之后才知道。只有当对应的事件在预测时点之前已经发生时才能使用
 OUTCOME_COLUMNS = {
+    "act_dep_ts": "datetime",  # 实际起飞时刻（出发地时钟）
+    "act_arr_ts": "datetime",  # 实际到达时刻（到达地时钟）
     "dep_delay": "float",
     "taxi_out": "float",
     "arr_delay": "float",
@@ -112,7 +116,12 @@ CLEAN_NON_NULL = [
     "crs_dep_time",
     "crs_arr_time",
     "crs_dep_ts",
+    "crs_arr_ts",
+    "clock_shift_min",
     "distance",
+    "act_dep_ts",
+    "act_arr_ts",
+    "dep_delay",
     "arr_delay",
     TARGET,
 ]

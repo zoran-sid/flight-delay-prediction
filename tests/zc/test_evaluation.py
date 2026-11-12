@@ -8,7 +8,7 @@ from flightdelay.evaluation.split import assign_split
 
 
 def test_split_boundaries_are_inclusive():
-    dates = pd.Series(pd.to_datetime(["2025-06-01", "2025-06-20", "2025-06-21", "2025-06-25", "2025-06-26"]))
+    dates = pd.Series(pd.to_datetime(["2024-07-01", "2025-04-30", "2025-05-01", "2025-05-31", "2025-06-01"]))
     assert assign_split(dates).tolist() == ["train", "train", "valid", "valid", "test"]
 
 

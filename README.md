@@ -1,8 +1,8 @@
 # 航班延误预测
 
-用美国交通统计局（BTS）2025 年 6 月的航班准点数据，预测一个航班到达是否会延误 15 分钟以上。
+用美国交通统计局（BTS）2024 年 7 月至 2025 年 6 月的航班准点数据，在航班计划起飞前 2 小时预测它到达是否会延误 15 分钟以上：用前 10 个月训练，预测 2025 年 6 月的航班。
 
-**问题**：在航班起飞前一天，只凭航班计划（航司、机场、时刻、距离）和此前各天的延误记录，给出该航班的延误概率，供航司运控或出行服务方提前安排改签提醒和人手。
+**问题**：在航班计划起飞前 2 小时，凭航班计划（航司、机场、时刻、距离）和此刻已经发生的事（这架飞机上一段飞得怎么样、出发机场刚才的航班延误得厉害不厉害），给出该航班的延误概率，供航司运控或出行服务方及时安排改签提醒和人手。
 
 **现状**：骨架已经能从数据到评价跑通全流程。每位成员在自己的模块里实现标了“待完成”的函数，接口、表结构和验收测试都已写好；函数实现后，对应的产出和测试自动生效。
 
@@ -17,15 +17,16 @@ python3 -m venv .venv
 source .venv/bin/activate            # Windows：.venv\Scripts\activate
 pip install -r requirements.txt
 
+# macOS 还需要：brew install libomp（LightGBM 依赖它；没装时主力模型 lgbm 会被跳过并提示）
+
 python main.py all --sample          # 用合成样例跑通全流程，约 10 秒
 python -m pytest                     # 全部测试；“跳过”的就是还没实现的函数
 ```
 
-真实数据（约 31 MB，60 万行左右）：
+真实数据已经在仓库里（`data/flights.parquet`），克隆后直接运行，不需要另外下载：
 
 ```bash
-python main.py download              # 下载到 data/raw/，不进仓库
-python main.py all                   # 图表写入 reports/<缩写>/
+python main.py all                   # 约 1 分钟，需要约 4 GB 可用内存；图表写入 reports/<缩写>/
 ```
 
 ## 常用命令
@@ -35,6 +36,7 @@ python main.py all                   # 图表写入 reports/<缩写>/
 | `python main.py all [--sample]` | 重跑全部阶段 |
 | `python main.py <阶段> [--sample]` | 只跑一个阶段：`clean` `eda` `features` `tune` `train` `evaluate` `explain`；缺上游产物时会先补跑 |
 | `python main.py check [--sample]` | 检查中间产物是否符合契约 |
+| `python main.py dataset` | 从 BTS 重新下载 12 个月并生成 `data/flights.parquet`（约 355 MB 下载，平时不需要） |
 | `python -m pytest tests/<缩写>` | 只跑自己模块的测试，如 `tests/tyx` |
 | `python -m pytest` | 全部测试 |
 
@@ -43,7 +45,7 @@ python main.py all                   # 图表写入 reports/<缩写>/
 ## 流水线与分工
 
 ```text
-BTS 压缩包 ──clean──► 清洗表 ──features──► 特征表 ──train──► 预测表 ──evaluate──► 指标、置信区间、错误分析
+flights.parquet ─clean─► 清洗表 ──features──► 特征表 ──train──► 预测表 ──evaluate──► 指标、置信区间、错误分析
   (YHT)               │  (TYX)                │ (LSY)                 (ZC)
                       └──eda──► 延误规律      └──explain──► 模型解释
                          (GSB)                   (GSB)
@@ -77,5 +79,6 @@ tests/<缩写>/            各模块的单元测试与验收测试
 tests/integration/      全流程测试与防泄漏测试
 reports/<缩写>/          真实数据产出的图表，以及每人的 summary.md
 docs/                   任务、约定与数据说明
-data/raw/  artifacts/   原始数据与中间产物（不进仓库）
+data/flights.parquet    真实数据：12 个月中每 4 天取 1 整天的全部航班
+data/raw/  artifacts/   BTS 原始压缩包与中间产物（不进仓库）
 ```

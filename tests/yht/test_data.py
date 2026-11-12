@@ -3,8 +3,10 @@ import zipfile
 import pandas as pd
 import pytest
 
+from flightdelay.config import DATASET_END, DATASET_START, Workspace
 from flightdelay.data.clean import clean_flights
-from flightdelay.data.load import read_bts_zip
+from flightdelay.data.dataset import is_sampled_day
+from flightdelay.data.load import load_raw, read_bts_zip
 from flightdelay.data.quality import missing_summary, status_summary
 from flightdelay.schema import RAW_COLUMNS, ContractError, validate_clean
 
@@ -74,3 +76,31 @@ def test_read_bts_zip_reports_missing_columns(tmp_path, raw_small):
     frame = raw_small.head(5).drop(columns=["ArrDelay"])
     with pytest.raises(ContractError, match="ArrDelay"):
         read_bts_zip(_write_zip(tmp_path / "month.zip", frame))
+
+
+def test_is_sampled_day_keeps_every_fourth_day_from_the_start():
+    dates = pd.Series(["2024-06-30", "2024-07-01", "2024-07-02", "2024-07-04", "2024-07-05", "2025-06-30"])
+    assert is_sampled_day(dates).tolist() == [False, True, False, False, True, True]
+
+
+def test_sampled_days_cover_every_weekday_and_month_evenly():
+    days = pd.Series(pd.date_range(DATASET_START, DATASET_END))
+    sampled = days[is_sampled_day(days)]
+    assert len(sampled) == 92
+    assert sampled.dt.day_of_week.value_counts().between(13, 14).all()
+    assert sampled.dt.to_period("M").value_counts().between(7, 8).all()
+
+
+def test_load_raw_reads_the_repository_dataset(tmp_path, raw_small):
+    ws = Workspace("real", root=tmp_path)
+    with pytest.raises(FileNotFoundError, match="flights.parquet"):
+        load_raw(ws)
+    ws.dataset_path.parent.mkdir(parents=True)
+    raw_small.assign(extra=1).to_parquet(ws.dataset_path, index=False)
+    loaded = load_raw(ws)
+    assert list(loaded.columns) == RAW_COLUMNS
+    assert len(loaded) == len(raw_small)
+
+
+def test_load_raw_gives_synthetic_data_for_the_sample_workspace(ws):
+    assert list(load_raw(ws).columns) == RAW_COLUMNS

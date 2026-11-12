@@ -17,7 +17,7 @@
 
 | | 真实数据（默认） | 合成样例（`--sample`） |
 | --- | --- | --- |
-| 原始数据 | `data/raw/ontime_<月份>.zip` | 运行时生成，不落盘 |
+| 原始数据 | `data/flights.parquet`，在仓库里 | 运行时生成，不落盘 |
 | 中间产物 | `artifacts/real/` | `artifacts/sample/` |
 | 图表 | `reports/<缩写>/`，提交到仓库 | `artifacts/sample/reports/<缩写>/`，不提交 |
 
@@ -25,7 +25,7 @@
 
 ## 3 原始表
 
-BTS 每月一个压缩包，110 列，只读取 `schema.RAW_COLUMNS` 列出的 33 列，列名保持 BTS 原名。一行是一个计划航班，包括取消和改航的航班。
+`data/flights.parquet`：BTS 原始文件有 110 列，这里只保留 `schema.RAW_COLUMNS` 列出的 33 列，列名保持 BTS 原名。一行是一个计划航班，包括取消和改航的航班。时间范围是 2024 年 7 月至 2025 年 6 月，每 4 天取 1 整天的全部航班（抽样方式和理由见 [数据说明](data.md) 第 2 节）。行顺序固定，`flight_id` 就是行号。
 
 ## 4 清洗表 `clean.parquet`
 
@@ -42,25 +42,35 @@ BTS 每月一个压缩包，110 列，只读取 `schema.RAW_COLUMNS` 列出的 3
 | `origin` `dest` | 文本 | 出发、到达机场三字码 |
 | `origin_state` `dest_state` | 文本 | 州代码 |
 | `crs_dep_time` `crs_arr_time` | 整数 | 计划起飞、到达时刻，当地时间 hhmm |
-| `crs_dep_ts` | 日期时间 | 计划起飞时刻（出发地当地时间） |
+| `crs_dep_ts` | 日期时间 | 计划起飞时刻（出发地时钟） |
+| `crs_arr_ts` | 日期时间 | 计划到达时刻（到达地时钟） |
+| `clock_shift_min` | 小数 | 到达地时钟比出发地时钟快多少分钟；把起飞时刻换到到达地时钟时加上它 |
 | `crs_elapsed_time` | 小数，可缺失 | 计划飞行时长，分钟 |
 | `distance` | 小数 | 英里 |
+| `act_dep_ts` | 日期时间 | **事后字段**，实际起飞时刻（出发地时钟） |
+| `act_arr_ts` | 日期时间 | **事后字段**，实际到达时刻（到达地时钟） |
 | `dep_delay` `taxi_out` `arr_delay` `air_time` | 小数 | **事后字段** |
 | `carrier_delay` `weather_delay` `nas_delay` `security_delay` `late_aircraft_delay` | 小数，可缺失 | **事后字段**，延误原因分钟数，仅延误航班有值 |
 | `is_delayed` | 0 或 1 | 标签：`arr_delay >= 15` |
 
-`schema.SCHEDULE_COLUMNS` 是起飞前已知的列，`schema.OUTCOME_COLUMNS` 是事后字段。
+`schema.SCHEDULE_COLUMNS` 是计划信息，`schema.OUTCOME_COLUMNS` 是事后字段。时刻都是某个机场的当地时钟，数据里没有时区；两个机场的时刻不能直接比较，要先用 `clock_shift_min` 换到同一个时钟（[数据说明](data.md) 第 7 节）。
 
 ## 5 特征表 `features.parquet` 与防泄漏
 
 列为 `flight_id`、`flight_date`、`is_delayed`，其余全部是特征。每个航班一行，行数与清洗表相同。特征必须是数值，不能有缺失或无穷值。
 
-**预测时点是航班当天之前。** 由此得到两条规则：
+**预测时点 T 是航班计划起飞前 2 小时**（`config.LEAD_MINUTES = 120`，出发机场时钟）。站在 T 这个时刻，哪些事情已经知道，哪些还不知道：
 
-1. 计划信息（`SCHEDULE_COLUMNS`）可以直接用，包括同一天其他航班的计划信息。
-2. 事后字段和标签不能直接做特征。要用只能做成历史统计，并且**只用 `flight_date` 严格早于该航班当天的航班**。同一天更早起飞的航班也不能用。
+1. 计划信息（`SCHEDULE_COLUMNS`）随时可用，包括其他航班的计划信息。
+2. 事后字段只有在**对应的事件已经在 T 之前发生**时才能用：
+   - 一个航班的 `dep_delay`、`act_dep_ts`：它实际起飞之后才知道；
+   - 一个航班的 `arr_delay`、`act_arr_ts` 和标签：它实际到达之后才知道。
+3. “还没发生”本身也是已知信息：T 时上一段还没起飞、已经比计划晚了多少分钟，这是当时看得到的，可以用。
+4. 比较时刻时两边必须是同一个机场的时钟。同一出发机场的航班可以直接比；上一段航班的起飞时刻要先加上它的 `clock_shift_min`。
 
-检查方式有两层：`validate_features` 拒绝名字是事后字段的列；`tests/integration/test_leakage.py` 把某天及之后所有航班的结果改掉，要求这一天及之前的特征完全不变。想使用当天更早航班的结果（例如上一段的实际延误），需要先走 contract PR 改预测时点。
+最容易犯的错误：因为数据里“后来”记录了上一段晚到 3 小时，就在它还没到达的时候用了这个数。
+
+检查方式有两层：`validate_features` 拒绝名字是事后字段的列；`tests/integration/test_leakage.py` 把某个时刻之后才发生的起飞和到达全部改掉，要求预测时点不晚于该时刻的航班特征完全不变。修改预测时点（`LEAD_MINUTES`）要走 contract PR。
 
 特征按组实现：每组是一个函数 `f(clean) -> DataFrame`，返回的表与 `clean` 行数、索引相同。`features/build.py` 的 `GROUPS` 列出所有组；每个特征要在 `features/catalog.py` 的 `CATALOG` 登记。
 
@@ -70,9 +80,9 @@ BTS 每月一个压缩包，110 列，只读取 `schema.RAW_COLUMNS` 列出的 3
 
 | 切分 | 日期 | 用途 |
 | --- | --- | --- |
-| train | 6 月 1–20 日 | 训练 |
-| valid | 6 月 21–25 日 | 调参、选模型、选阈值、校准 |
-| test | 6 月 26–30 日 | 只用来报告最终结果 |
+| train | 2024 年 7 月 – 2025 年 4 月 | 训练 |
+| valid | 2025 年 5 月 | 调参、选模型、选阈值、校准 |
+| test | 2025 年 6 月 | 只用来报告最终结果 |
 
 所有模块都通过这个函数取切分，不各自实现。任何决定（参数、模型、阈值、特征取舍）都不能看测试期的结果。
 
@@ -85,7 +95,7 @@ BTS 每月一个压缩包，110 列，只读取 `schema.RAW_COLUMNS` 列出的 3
 | 列 | 说明 |
 | --- | --- |
 | `flight_id` | 对应清洗表、特征表 |
-| `model` | 模型名，如 `prior`、`hour_rate`、`logreg`、`logreg_cal`、`hgb` |
+| `model` | 模型名：`prior`、`hour_rate`、`logreg`、`lgbm`，以及校准版本 `logreg_cal`、`lgbm_cal` |
 | `split` | `valid` 或 `test` |
 | `y_true` | 实际是否延误 |
 | `y_prob` | 预测的延误概率，0 到 1 |
@@ -103,9 +113,9 @@ BTS 每月一个压缩包，110 列，只读取 `schema.RAW_COLUMNS` 列出的 3
 下面这些改动会影响别人，单独开 PR，标题用 `feat(contract): ...`，在描述里写清楚改了什么、谁受影响：
 
 - `schema.py` 中表的列、类型、校验规则；
-- `config.py` 中的月份、标签阈值、切分日期、随机种子；
+- `config.py` 中的月份、抽样间隔、标签阈值、切分日期、随机种子，以及 `data/flights.parquet` 本身；
 - 待完成函数的函数名、参数或返回列（验收测试依赖它们）；
 - `requirements.txt` 新增第三方库；
-- 预测时点（第 5 节）。
+- 预测时点 `LEAD_MINUTES` 和机场近况的时间窗 `STATUS_WINDOW_MINUTES`（第 5 节）。
 
 同一个 PR 里改好所有受影响的代码和测试，保证 CI 通过，并 @ 受影响的成员。24 小时内无人反对即可合并。只新增、不改变已有行为的改动（新特征、新模型、新图表）不需要走这个流程。

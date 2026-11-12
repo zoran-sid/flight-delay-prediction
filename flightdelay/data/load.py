@@ -7,10 +7,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..config import MONTHS, Workspace
+from ..config import Workspace
 from ..sample import make_raw
 from ..schema import RAW_COLUMNS, RAW_TEXT_COLUMNS, ContractError
-from .download import zip_path
 
 
 def read_bts_zip(path: Path) -> pd.DataFrame:
@@ -34,16 +33,13 @@ def read_bts_zip(path: Path) -> pd.DataFrame:
     return raw[RAW_COLUMNS]
 
 
-def load_raw(ws: Workspace, months=MONTHS) -> pd.DataFrame:
-    """样例工作区返回合成数据；真实工作区读取 data/raw/ 下已下载的月份并按顺序拼接。"""
+def load_raw(ws: Workspace) -> pd.DataFrame:
+    """样例工作区返回合成数据；真实工作区读取仓库里的 data/flights.parquet。"""
     if ws.is_sample:
         return make_raw()
-    frames = []
-    for month in months:
-        path = zip_path(ws.raw_dir, month)
-        if not path.exists():
-            raise FileNotFoundError(
-                f"找不到 {path}。先运行 `python main.py download`，或加 --sample 使用合成样例。"
-            )
-        frames.append(read_bts_zip(path))
-    return pd.concat(frames, ignore_index=True)
+    if not ws.dataset_path.exists():
+        raise FileNotFoundError(
+            f"找不到 {ws.dataset_path}。它应该随仓库一起下载；也可以运行 `python main.py dataset` 重建，"
+            "或加 --sample 使用合成样例。"
+        )
+    return pd.read_parquet(ws.dataset_path)[RAW_COLUMNS]

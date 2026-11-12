@@ -9,7 +9,7 @@ import pandas as pd
 
 from ..schema import feature_columns
 
-# 特征名 → (组, 是否用到延误结果, 含义)
+# 特征名 → (组, 是否用到事后字段, 含义)。用到事后字段的特征只能使用预测时点之前已经发生的事
 CATALOG = {
     "dep_hour": ("time", False, "计划起飞小时（当地时间，0–23）"),
     "dep_minute_of_day": ("time", False, "计划起飞时刻距当天 0 点的分钟数"),
@@ -22,11 +22,15 @@ CATALOG = {
     "dest_share": ("schedule", False, "到达机场占全部计划航班的份额"),
     "origin_hour_flights": ("congestion", False, "同一天同一出发机场同一小时的计划起飞航班数"),
     "dest_hour_flights": ("congestion", False, "同一天同一到达机场同一小时的计划到达航班数"),
-    "carrier_hist_rate": ("history", True, "该航司在此前各天的平滑延误率"),
-    "origin_hist_rate": ("history", True, "出发机场在此前各天的平滑延误率"),
-    "dest_hist_rate": ("history", True, "到达机场在此前各天的平滑延误率"),
-    "leg_of_day": ("rotation", False, "该飞机当天的第几个计划航段"),
-    "tail_flights_that_day": ("rotation", False, "该飞机当天的计划航段总数"),
+    "leg_of_day": ("inbound", False, "该飞机当天的第几个计划航段"),
+    "tail_flights_that_day": ("inbound", False, "该飞机当天的计划航段总数"),
+    "inbound_state": ("inbound", True, "预测时点上一段的状态：0 无上一段，1 未起飞，2 在途，3 已到达"),
+    "inbound_delay": ("inbound", True, "预测时点已知的上一段延误分钟数（到达延误、起飞延误或已经晚了多久）"),
+    "inbound_sched_gap": ("inbound", False, "上一段计划到达与本航班计划起飞之间的分钟数"),
+    "origin_recent_departures": ("status", True, "预测时点前 3 小时内出发机场实际起飞的航班数"),
+    "origin_recent_dep_delay": ("status", True, "这些航班的平均起飞延误分钟数（提前按 0 计）"),
+    "origin_recent_late_share": ("status", True, "这些航班中起飞延误 15 分钟以上的比例"),
+    "origin_overdue_departures": ("status", True, "预测时点出发机场按计划该飞而未飞的航班数"),
 }
 
 

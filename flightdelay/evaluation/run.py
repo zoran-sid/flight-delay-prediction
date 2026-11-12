@@ -13,7 +13,7 @@ from .metrics import score, score_predictions
 from .threshold import choose_threshold
 from .uncertainty import bootstrap_table
 
-SLICE_KEYS = ("carrier", "origin")
+SLICE_KEYS = ("carrier", "origin", "flight_date")  # 按天分片可以看出结果在不同日子之间波动多大
 
 
 def plot_pr_auc(metrics: pd.DataFrame, path) -> None:
@@ -51,6 +51,13 @@ def metrics_at_chosen_threshold(predictions: pd.DataFrame) -> pd.DataFrame | Non
     return pd.DataFrame(rows)
 
 
+def chosen_threshold(predictions: pd.DataFrame, model: str) -> float:
+    """指定模型在验证期按代价选出的阈值；choose_threshold 未实现时用 0.5。"""
+    valid = predictions[(predictions["model"] == model) & (predictions["split"] == "valid")]
+    threshold = attempt(choose_threshold, valid["y_true"].to_numpy(), valid["y_prob"].to_numpy())
+    return 0.5 if threshold is None else float(threshold)
+
+
 def run(ws: Workspace) -> None:
     predictions = validate_predictions(pd.read_parquet(ws.predictions_path))
     metrics = score_predictions(predictions)
@@ -61,10 +68,14 @@ def run(ws: Workspace) -> None:
 
     clean = pd.read_parquet(ws.clean_path)
     chosen = best_model(metrics)
+    threshold = chosen_threshold(predictions, chosen)
     tables = {
         "metrics_ci": attempt(bootstrap_table, predictions),
         "metrics_at_threshold": metrics_at_chosen_threshold(predictions),
-        **{f"slices_by_{key}": attempt(slice_metrics, predictions, clean, key, chosen) for key in SLICE_KEYS},
+        **{
+            f"slices_by_{key}": attempt(slice_metrics, predictions, clean, key, chosen, "test", threshold)
+            for key in SLICE_KEYS
+        },
     }
     for name, table in tables.items():
         if table is not None:
@@ -72,4 +83,4 @@ def run(ws: Workspace) -> None:
 
     columns = ["model", "split", "n", "base_rate", "pr_auc", "roc_auc", "brier"]
     print(metrics[columns].to_string(index=False, float_format=lambda v: f"{v:.3f}"))
-    print(f"evaluate: 验证期最优模型 {chosen}")
+    print(f"evaluate: 验证期最优模型 {chosen}，阈值 {threshold:.2f}")

@@ -55,3 +55,14 @@ def test_saved_model_gives_same_predictions(ws, features_small):
     assert list_models(ws) == sorted(fitted)
     X = features_small[columns].head(50)
     assert np.allclose(load_model(ws, "logreg").predict_proba(X), fitted["logreg"].predict_proba(X))
+
+
+def test_lightgbm_is_the_registered_main_model(features_small):
+    pytest.importorskip("lightgbm")
+    models = build_models()
+    assert "lgbm" in models
+    first, _ = fit_predict(features_small, {"lgbm": models["lgbm"]}, calibrated=())
+    second, _ = fit_predict(features_small, {"lgbm": build_models()["lgbm"]}, calibrated=())
+    validate_predictions(first)
+    assert first["y_prob"].nunique() > 10
+    assert np.allclose(first["y_prob"], second["y_prob"])  # 重跑结果相同

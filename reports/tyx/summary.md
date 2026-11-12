@@ -11,8 +11,8 @@
 | 产出 | 文件或 PR |
 | --- | --- |
 | `congestion_features` | |
-| `history_features` | |
-| `rotation_features` | |
+| `inbound_features` | |
+| `airport_status_features` | |
 | 特征目录 `feature_catalog.csv` | |
 
 ## 主要发现

@@ -1,0 +1,10 @@
+feature,group,uses_outcomes,description
+dep_hour,time,False,计划起飞小时（当地时间，0–23）
+dep_minute_of_day,time,False,计划起飞时刻距当天 0 点的分钟数
+day_of_week,time,False,星期几（1 = 周一 … 7 = 周日）
+is_weekend,time,False,是否周六或周日
+distance,schedule,False,航线距离（英里）
+crs_elapsed_time,schedule,False,计划飞行时长（分钟），缺失时取中位数
+carrier_share,schedule,False,该航司占全部计划航班的份额
+origin_share,schedule,False,出发机场占全部计划航班的份额
+dest_share,schedule,False,到达机场占全部计划航班的份额

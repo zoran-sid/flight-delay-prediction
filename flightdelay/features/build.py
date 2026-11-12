@@ -2,7 +2,8 @@
 
 特征按“组”组织：每组是一个函数，输入清洗表，返回与它行数、索引相同的数值表。
 build_features 把各组横向拼起来；还没实现的组会被跳过，实现后自动加入，不需要改这里。
-v0 的两组只用计划信息：起飞前已知，也不涉及任何航班的延误结果。
+v0 的两组只用计划信息，不涉及任何航班的延误结果。待完成的 inbound、status 两组会用到
+预测时点之前已经发生的起飞和到达，是效果提升的主要来源。
 """
 
 from __future__ import annotations
@@ -12,8 +13,8 @@ import pandas as pd
 from ..schema import KEYS, TARGET
 from ..todo import attempt
 from .congestion import congestion_features
-from .history import history_features
-from .rotation import rotation_features
+from .inbound import inbound_features
+from .status import airport_status_features
 
 
 def time_features(clean: pd.DataFrame) -> pd.DataFrame:
@@ -44,7 +45,7 @@ def schedule_features(clean: pd.DataFrame) -> pd.DataFrame:
     return block
 
 
-GROUPS = (time_features, schedule_features, congestion_features, history_features, rotation_features)
+GROUPS = (time_features, schedule_features, congestion_features, inbound_features, airport_status_features)
 
 
 def build_features(clean: pd.DataFrame) -> pd.DataFrame:
