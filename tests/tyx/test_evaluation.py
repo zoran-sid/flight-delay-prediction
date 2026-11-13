@@ -50,3 +50,9 @@ def test_score_predictions_one_row_per_model_and_split(predictions_small):
     assert len(metrics) == 4
     assert metrics.loc[("signal", "test"), "pr_auc"] > metrics.loc[("prior", "test"), "pr_auc"]
     assert metrics.loc[("prior", "test"), "pr_auc"] == pytest.approx(metrics.loc[("prior", "test"), "base_rate"])
+
+
+def test_score_reports_accuracy_next_to_the_trivial_baseline():
+    result = score([0, 0, 0, 1], [0.1, 0.6, 0.2, 0.9])
+    assert result["accuracy"] == 0.75
+    assert result["majority_accuracy"] == 0.75  # 全猜“准点”也是 0.75，所以这个准确率说明不了什么

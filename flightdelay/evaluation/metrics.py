@@ -1,6 +1,7 @@
 """评价指标。维护：TYX。
 
-延误航班是少数类，所以以 PR-AUC 为主指标；准确率在这里没有参考价值，不报告。
+延误航班是少数类，所以以 PR-AUC 为主指标，同时报告 ROC-AUC。准确率（accuracy）只为了和别的项目对照：
+全部猜“准点”就能得到 1 − 延误率 的准确率（majority_accuracy），要和它比才有意义。
 """
 
 from __future__ import annotations
@@ -8,6 +9,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from sklearn.metrics import (
+    accuracy_score,
     average_precision_score,
     brier_score_loss,
     precision_recall_fscore_support,
@@ -29,6 +31,8 @@ def score(y_true, y_prob, threshold: float = 0.5) -> dict:
         "roc_auc": float(roc_auc_score(y_true, y_prob)) if both_classes else float("nan"),
         "brier": float(brier_score_loss(y_true, y_prob)),
         "threshold": float(threshold),
+        "accuracy": float(accuracy_score(y_true, y_prob >= threshold)),
+        "majority_accuracy": float(max(y_true.mean(), 1 - y_true.mean())),
         "precision": float(precision),
         "recall": float(recall),
         "f1": float(f1),

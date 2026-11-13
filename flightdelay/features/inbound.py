@@ -21,7 +21,7 @@ def _minutes(delta: pd.Series) -> pd.Series:
 INBOUND_COLUMNS = ["leg_of_day", "tail_flights_that_day", "inbound_state", "inbound_delay", "inbound_sched_gap"]
 
 
-def inbound_features(clean: pd.DataFrame) -> pd.DataFrame:
+def inbound_features(clean: pd.DataFrame, lead_minutes: int = LEAD_MINUTES) -> pd.DataFrame:
     """返回与 clean 行数、索引相同的表，列为 INBOUND_COLUMNS。
 
     把同一 tail_number、同一 flight_date 的航班按 crs_dep_ts 排序：
@@ -31,7 +31,8 @@ def inbound_features(clean: pd.DataFrame) -> pd.DataFrame:
 
     “上一段”指排序后紧挨着的前一个航班，并且它的到达机场就是本航班的出发机场；
     当天第一段、或前一个航班到的不是本机场，都算没有上一段。
-    记 T = 本航班 crs_dep_ts − LEAD_MINUTES 分钟（本机场时钟）。上一段的时刻换到本机场时钟：
+    记 T = 本航班 crs_dep_ts − lead_minutes 分钟（本机场时钟）；lead_minutes 默认是全组约定的 LEAD_MINUTES，
+    只有做“提前量曲线”实验时才传别的值。上一段的时刻换到本机场时钟：
         到达：上一段的 crs_arr_ts、act_arr_ts 本来就是本机场时钟
         起飞：上一段的 crs_dep_ts、act_dep_ts 各加上它的 clock_shift_min 分钟
 
@@ -60,7 +61,7 @@ def inbound_features(clean: pd.DataFrame) -> pd.DataFrame:
 
     previous = by_aircraft_day[_PREVIOUS].shift()  # 每组第一行没有前一个航班，全为缺失
     connects = previous["dest"].notna() & (previous["dest"] == legs["origin"])
-    prediction_time = legs["crs_dep_ts"] - pd.Timedelta(minutes=LEAD_MINUTES)
+    prediction_time = legs["crs_dep_ts"] - pd.Timedelta(minutes=lead_minutes)
 
     # 上一段的起飞发生在另一个机场，先换到本机场的时钟；到达本来就在本机场
     to_local = pd.to_timedelta(previous["clock_shift_min"], unit="m")

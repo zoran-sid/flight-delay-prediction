@@ -27,10 +27,10 @@ STATUS_COLUMNS = [
 ]
 
 
-def airport_status_features(clean: pd.DataFrame) -> pd.DataFrame:
+def airport_status_features(clean: pd.DataFrame, lead_minutes: int = LEAD_MINUTES) -> pd.DataFrame:
     """返回与 clean 行数、索引相同的表，列为 STATUS_COLUMNS。
 
-    记 T = 本航班 crs_dep_ts − LEAD_MINUTES 分钟。只看与本航班 origin 相同、flight_date 相同的航班
+    记 T = 本航班 crs_dep_ts − lead_minutes 分钟（默认是全组约定的 LEAD_MINUTES）。只看与本航班 origin 相同、flight_date 相同的航班
     （同一个机场，时钟一致，可以直接比较）。
 
     “最近起飞的航班” = 其中 T − STATUS_WINDOW_MINUTES 分钟 <= act_dep_ts < T 的航班：
@@ -45,7 +45,7 @@ def airport_status_features(clean: pd.DataFrame) -> pd.DataFrame:
     用 np.searchsorted 和累计和求窗口内的个数与总和，不要逐行筛选。
     """
     actual, scheduled = _seconds(clean["act_dep_ts"]), _seconds(clean["crs_dep_ts"])
-    prediction_time = scheduled - LEAD_MINUTES * 60
+    prediction_time = scheduled - lead_minutes * 60
     delay = clean["dep_delay"].clip(lower=0).to_numpy(dtype="float64")
     late = (clean["dep_delay"] >= LATE_MINUTES).to_numpy(dtype="float64")
     result = np.zeros((len(clean), len(STATUS_COLUMNS)))

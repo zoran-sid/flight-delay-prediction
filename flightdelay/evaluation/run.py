@@ -81,6 +81,6 @@ def run(ws: Workspace) -> None:
         if table is not None:
             table.to_csv(out / f"{name}.csv", index=False)
 
-    columns = ["model", "split", "n", "base_rate", "pr_auc", "roc_auc", "brier"]
+    columns = ["model", "split", "n", "base_rate", "pr_auc", "roc_auc", "accuracy", "brier"]
     print(metrics[columns].to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     print(f"evaluate: 验证期最优模型 {chosen}，阈值 {threshold:.2f}")

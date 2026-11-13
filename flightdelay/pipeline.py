@@ -15,6 +15,7 @@ from .data.run import run as run_clean
 from .eda.explain import run as run_explain
 from .eda.run import run as run_eda
 from .evaluation.run import run as run_evaluate
+from .features.lead_curve import run as run_lead_curve
 from .features.run import run as run_features
 from .models.run import run as run_train
 from .models.tune import run as run_tune
@@ -37,6 +38,7 @@ STAGES = {
     "train": Stage(run_train, ("features",), lambda ws: ws.predictions_path),
     "evaluate": Stage(run_evaluate, ("train",), lambda ws: ws.metrics_path),
     "explain": Stage(run_explain, ("train",)),
+    "leadcurve": Stage(run_lead_curve, ("clean",), in_all=False),
 }
 
 

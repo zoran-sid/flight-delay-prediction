@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from ..config import LEAD_MINUTES
 from ..schema import KEYS, TARGET
 from ..todo import attempt
 from .congestion import congestion_features
@@ -46,13 +47,19 @@ def schedule_features(clean: pd.DataFrame) -> pd.DataFrame:
 
 
 GROUPS = (time_features, schedule_features, congestion_features, inbound_features, airport_status_features)
+# 这两组依赖预测时点，其余各组只用计划信息
+TIMED_GROUPS = (inbound_features, airport_status_features)
 
 
-def build_features(clean: pd.DataFrame) -> pd.DataFrame:
-    """每个航班一行：主键、标签和数值特征；行数与清洗表相同。"""
+def build_features(clean: pd.DataFrame, lead_minutes: int = LEAD_MINUTES) -> pd.DataFrame:
+    """每个航班一行：主键、标签和数值特征；行数与清洗表相同。
+
+    lead_minutes 是预测时点距计划起飞的分钟数，正式流水线始终用默认值。
+    """
     parts = [clean[[*KEYS, TARGET]]]
     for group in GROUPS:
-        block = attempt(group, clean)
+        arguments = (clean, lead_minutes) if group in TIMED_GROUPS else (clean,)
+        block = attempt(group, *arguments)
         if block is not None:
             parts.append(block)
     return pd.concat(parts, axis=1)
