@@ -2,7 +2,7 @@
 
     python main.py all --sample     用合成样例跑通全流程
     python main.py all              真实数据（仓库里的 data/flights.parquet）全流程
-    python main.py <阶段>           只跑一个阶段：clean / eda / features / tune / train / evaluate / explain
+    python main.py <阶段>           只跑一个阶段：clean / eda / features / tune / train / evaluate / explain / leadcurve
     python main.py check            用契约校验已有的中间产物
     python main.py dataset          从 BTS 重新下载并生成 data/flights.parquet（平时不需要）
 """
