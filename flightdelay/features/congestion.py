@@ -1,4 +1,4 @@
-"""拥堵特征：同一机场同一小时计划了多少航班。只用计划信息。维护：TYX。"""
+"""拥堵特征：同一机场同一小时计划了多少航班。只用计划信息。维护：ZC。"""
 
 from __future__ import annotations
 
@@ -15,4 +15,4 @@ def congestion_features(clean: pd.DataFrame) -> pd.DataFrame:
 
     小时 = hhmm // 100 % 24（2400 记为 0 点）。“同一天”都按 flight_date 算。
     """
-    pending("TYX", "congestion_features 机场拥堵特征")
+    pending("ZC", "congestion_features 机场拥堵特征")

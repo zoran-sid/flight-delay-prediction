@@ -1,4 +1,4 @@
-"""来程飞机特征：这架飞机的上一段现在怎么样了。维护：TYX。
+"""来程飞机特征：这架飞机的上一段现在怎么样了。维护：ZC。
 
 延误最主要的来源是“飞机晚到”：上一段晚到，这一段就很难准点起飞。预测时点 T（计划起飞前
 LEAD_MINUTES 分钟）时，上一段可能已经到达、还在飞、或者还没起飞，三种情况下能知道的信息不同。
@@ -42,4 +42,4 @@ def inbound_features(clean: pd.DataFrame) -> pd.DataFrame:
     注意：比较都用严格小于；不能因为“后来知道”上一段晚到了多少，就在状态 1、2 时使用它的 arr_delay。
     全量 176 万行应在一分钟内算完：用排序加 groupby().shift()，不要逐行循环。
     """
-    pending("TYX", "inbound_features 来程飞机特征")
+    pending("ZC", "inbound_features 来程飞机特征")

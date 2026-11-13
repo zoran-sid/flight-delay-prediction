@@ -1,4 +1,4 @@
-"""指标的不确定性：换一批航班，PR-AUC 会在多大范围内波动。维护：ZC。"""
+"""指标的不确定性：换一批航班，PR-AUC 会在多大范围内波动。维护：TYX。"""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def bootstrap_ci(
     局限：这里按航班重抽，没有考虑同一天的航班会一起受天气影响，所以区间偏窄。
     测试期只有 8 天，结果在不同日子之间的波动见 slices_by_flight_date.csv，两者要一起报告。
     """
-    pending("ZC", "bootstrap_ci 自助法置信区间")
+    pending("TYX", "bootstrap_ci 自助法置信区间")
 
 
 def bootstrap_table(predictions: pd.DataFrame, n_boot: int = 200) -> pd.DataFrame:

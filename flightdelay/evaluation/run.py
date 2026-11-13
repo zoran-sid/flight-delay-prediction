@@ -1,4 +1,4 @@
-"""evaluate 阶段入口：读预测表，写指标表、置信区间、阈值结果、分片表现和模型对比图。维护：ZC。"""
+"""evaluate 阶段入口：读预测表，写指标表、置信区间、阈值结果、分片表现和模型对比图。维护：TYX。"""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def run(ws: Workspace) -> None:
     predictions = validate_predictions(pd.read_parquet(ws.predictions_path))
     metrics = score_predictions(predictions)
     metrics.to_csv(ws.metrics_path, index=False)
-    out = ws.report_dir("zc")
+    out = ws.report_dir("tyx")
     metrics.to_csv(out / "metrics.csv", index=False)
     plot_pr_auc(metrics, out / "pr_auc_by_model.png")
 

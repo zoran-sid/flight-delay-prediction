@@ -6,23 +6,23 @@
 | --- | --- | --- |
 | `main` | 可提交的稳定版本 | 只由 ZC 从 `develop` 合并 |
 | `develop` | 日常集成，仓库默认分支 | 只合并成员分支的 PR，保持 CI 通过 |
-| `<缩写>/<主题>` | 个人工作，如 `tyx/inbound-features` | 从最新 `develop` 创建，PR 到 `develop`，合并后删除 |
+| `<缩写>/<主题>` | 个人工作，如 `lsy/group-rate-baseline` | 从最新 `develop` 创建，PR 到 `develop`，合并后删除 |
 
 ## 2 一次完整的工作循环
 
 ```bash
 git switch develop && git pull --ff-only
-git switch -c tyx/inbound-features
+git switch -c lsy/group-rate-baseline
 
 # 实现一个待完成函数，直到它的验收测试通过
-python -m pytest tests/tyx
+python -m pytest tests/lsy
 
 # 提交前跑全部测试和样例流水线
 python -m pytest
 python main.py all --sample
 
-git add -A && git commit -m "feat(features): add inbound aircraft features"
-git push -u origin tyx/inbound-features
+git add -A && git commit -m "feat(models): add group-rate baseline"
+git push -u origin lsy/group-rate-baseline
 gh pr create --base develop --fill
 ```
 

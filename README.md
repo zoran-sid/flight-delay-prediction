@@ -37,7 +37,7 @@ python main.py all                   # 约 1 分钟，需要约 4 GB 可用内�
 | `python main.py <阶段> [--sample]` | 只跑一个阶段：`clean` `eda` `features` `tune` `train` `evaluate` `explain`；缺上游产物时会先补跑 |
 | `python main.py check [--sample]` | 检查中间产物是否符合契约 |
 | `python main.py dataset` | 从 BTS 重新下载 12 个月并生成 `data/flights.parquet`（约 355 MB 下载，平时不需要） |
-| `python -m pytest tests/<缩写>` | 只跑自己模块的测试，如 `tests/tyx` |
+| `python -m pytest tests/<缩写>` | 只跑自己模块的测试，如 `tests/lsy` |
 | `python -m pytest` | 全部测试 |
 
 `--sample` 使用随机生成的合成数据，结果写入 `artifacts/sample/`，只用于开发和测试，**不能写进报告**。不加 `--sample` 才是真实数据。
@@ -46,7 +46,7 @@ python main.py all                   # 约 1 分钟，需要约 4 GB 可用内�
 
 ```text
 flights.parquet ─clean─► 清洗表 ──features──► 特征表 ──train──► 预测表 ──evaluate──► 指标、置信区间、错误分析
-  (YHT)               │  (TYX)                │ (LSY)                 (ZC)
+  (YHT)               │  (ZC)                 │ (LSY)                 (TYX)
                       └──eda──► 延误规律      └──explain──► 模型解释
                          (GSB)                   (GSB)
 ```
@@ -55,9 +55,9 @@ flights.parquet ─clean─► 清洗表 ──features──► 特征表 ─�
 | --- | --- | --- | --- | --- |
 | YHT | 数据获取、清洗与质量 | `flightdelay/data/` | `tests/yht/` | `reports/yht/` |
 | GSB | 探索分析、统计关联与模型解释 | `flightdelay/eda/` | `tests/gsb/` | `reports/gsb/` |
-| TYX | 特征工程与防泄漏 | `flightdelay/features/` | `tests/tyx/` | `reports/tyx/` |
+| ZC | 特征工程与防泄漏；整合 | `flightdelay/features/`、共享文件、CI | `tests/zc/`、`tests/integration/` | `reports/zc/` |
 | LSY | 基线、模型、调参与校准 | `flightdelay/models/` | `tests/lsy/` | `reports/lsy/` |
-| ZC | 实验设计、评价、错误分析与整合 | `flightdelay/evaluation/`、共享文件、CI | `tests/zc/`、`tests/integration/` | `reports/zc/` |
+| TYX | 实验设计、评价与错误分析 | `flightdelay/evaluation/` | `tests/tyx/` | `reports/tyx/` |
 
 - 每个人具体做什么、两周的时间安排：[任务安排](docs/team-tasks.md)
 - 各阶段交接的表长什么样、怎样避免数据泄漏：[接口约定](docs/contracts.md)

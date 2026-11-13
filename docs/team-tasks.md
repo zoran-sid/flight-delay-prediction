@@ -53,15 +53,15 @@ python main.py all --sample          # 运行时打印“待完成（成员）�
 | 必做 | 位置 | 完成后得到 |
 | --- | --- | --- |
 | 1 `add_interval` 延误率的置信区间；`daily_delay_rate` 每日延误率 | `eda/patterns.py` | 延误率表带区间，小样本分组不被误读；能看出异常日 |
-| 2 `cramers_v`、`association_table` 候选变量与延误的关联强度 | `eda/association.py` | `association.csv`，给 TYX 选特征提供依据 |
+| 2 `cramers_v`、`association_table` 候选变量与延误的关联强度 | `eda/association.py` | `association.csv`，给 ZC 选特征提供依据 |
 | 3 `psi`、`period_shift` 训练期与测试期的分布差异 | `eda/drift.py` | `period_shift.csv`，说明时间切分下数据变了多少 |
 | 4 在真实数据上读图表和置换重要性，写 `reports/gsb/summary.md` | 文档 | 3–4 个有数字支撑的发现，区分相关与因果，指出模型依赖什么 |
 
 选做：`plot_daily_delay_rate` 每日延误率折线图（标出训练、验证、测试期）；延误原因构成（`carrier_delay` 等事后字段，只做描述）。
 
-### 2.3 TYX：特征工程与防泄漏
+### 2.3 ZC：特征工程与防泄漏；整合
 
-文件：`flightdelay/features/`、`tests/tyx/`、`reports/tyx/`
+文件：`flightdelay/features/`、共享文件（`config.py` `schema.py` `sample.py` `pipeline.py` `plotting.py` `todo.py` `main.py`）、`tests/zc/`、`tests/integration/`、`reports/zc/`、CI
 
 已有：时刻与星期特征、航线与规模特征、特征目录（每个特征的含义和是否用到事后字段）。类别变量（航司、机场）不做独热编码，用它们在全部计划航班中的份额表示（频次编码）。
 
@@ -72,9 +72,10 @@ python main.py all --sample          # 运行时打印“待完成（成员）�
 | 1 `congestion_features` 同机场同小时的计划航班数（较易，建议先做） | `features/congestion.py` | 2 个拥堵特征 |
 | 2 `inbound_features` 来程飞机：当天第几段，以及上一段在预测时点的状态（未起飞、在途、已到达）和当时已知的延误（较难） | `features/inbound.py` | 5 个特征，其中 `inbound_delay` 是全项目最重要的特征 |
 | 3 `airport_status_features` 出发机场近况：预测时点前 3 小时内实际起飞航班的延误，以及该飞未飞的积压（较难） | `features/status.py` | 4 个特征 |
-| 4 维护特征目录 `CATALOG`，写 `reports/tyx/summary.md` | `features/catalog.py`、文档 | 每个特征的来源和可用时点；为什么这样做不会泄漏 |
+| 4 维护特征目录 `CATALOG`，写 `reports/zc/summary.md` | `features/catalog.py`、文档 | 每个特征的来源和可用时点；为什么这样做不会泄漏 |
+| 5 整合：审阅并合并 PR，保持 CI 通过，真实数据全流程重跑并提交 `reports/` | 仓库 | 一键复现的说明，各模块合入后的正式数字 |
 
-第 2、3 项的难点不在代码量，而在“预测时点之前到底知道什么”和各机场时钟不同，先读 [接口约定](contracts.md) 第 5 节。文档字符串里给了逐条的计算口径，验收测试里有带注释的小例子，可以对着例子手算一遍再写。ZC 对这两项做重点审阅。
+第 2、3 项的难点不在代码量，而在“预测时点之前到底知道什么”和各机场时钟不同，先读 [接口约定](contracts.md) 第 5 节。文档字符串里给了逐条的计算口径，验收测试里有带注释的小例子，可以对着例子手算一遍再写。
 
 选做：航司、机场的历史延误率编码（只用更早日期的航班）。骨架阶段试过，对 LightGBM 没有帮助，可以作为“试了但没用”的消融实验写进小结。
 
@@ -104,18 +105,18 @@ python main.py all --sample          # 运行时打印“待完成（成员）�
 
 选做：`class_weight` 等处理类别不平衡的对比；训练天数与效果的关系。
 
-### 2.5 ZC：实验设计、评价、错误分析与整合
+### 2.5 TYX：实验设计、评价与错误分析
 
-文件：`flightdelay/evaluation/`、共享文件（`config.py` `schema.py` `sample.py` `pipeline.py` `plotting.py` `todo.py` `main.py`）、`tests/zc/`、`tests/integration/`、`reports/zc/`、CI
+文件：`flightdelay/evaluation/`、`tests/tyx/`、`reports/tyx/`
 
-已有：时间切分、PR-AUC 等指标、模型对比图、契约校验、全流程与防泄漏测试。
+已有：时间切分、PR-AUC 等指标、模型对比图。
 
 | 必做 | 位置 | 完成后得到 |
 | --- | --- | --- |
 | 1 `bootstrap_ci` 指标的置信区间 | `evaluation/uncertainty.py` | `metrics_ci.csv`：模型间的差距是否超过波动范围 |
 | 2 `expected_cost`、`choose_threshold` 按漏报和误报的代价选阈值 | `evaluation/threshold.py` | `metrics_at_threshold.csv`：验证期选阈值，测试期只报告一次 |
 | 3 `slice_metrics` 按航司、机场、日期看模型在哪里表现差 | `evaluation/errors.py` | `slices_by_carrier.csv`、`slices_by_origin.csv`、`slices_by_flight_date.csv` |
-| 4 整合：审阅并合并 PR，保持 CI 通过，真实数据全流程重跑，写 `reports/zc/summary.md` | 仓库 | 最终结果表、失败案例、适用范围，以及一键复现的说明 |
+| 4 在真实数据上读指标表和分片表，写 `reports/tyx/summary.md` | 文档 | 最终结果表、失败案例、适用范围，代价取值的理由 |
 
 选做：时间切分与随机切分的对比实验，展示随机切分会高估效果。
 
@@ -125,9 +126,9 @@ python main.py all --sample          # 运行时打印“待完成（成员）�
 | --- | --- | --- | --- | --- | --- | --- |
 | YHT | 3 个函数 | 8 项 | 3 张 | 数据说明、小结 | §2 数据来源、质量与责任，约 480 字 | 约 2 分钟 |
 | GSB | 6 个函数（3 组） | 9 项 | 3 张，另有 3 张表加区间 | 小结 | §3 探索发现约 280 字；§7 解释、行动与限制约 200 字 | 约 2 分钟 |
-| TYX | 3 个函数（1 易 2 难） | 12 项 | 11 个特征 | 特征目录、小结 | §4 特征与防泄漏，约 480 字 | 约 2 分钟 |
+| ZC | 3 个函数（1 易 2 难） | 12 项 | 11 个特征 | 特征目录、小结、整合 | §4 特征与防泄漏，约 480 字 | 约 2 分钟 |
 | LSY | 3 个函数加主力模型调参 | 8 项 | 3 个模型、调参表 | 小结 | §5 基线、模型与调参，约 480 字 | 约 2 分钟 |
-| ZC | 4 个函数 | 9 项 | 5 张 | 小结、整合 | §1 问题与目标约 200 字；§6 评价设计与结果约 280 字 | 约 2 分钟 |
+| TYX | 4 个函数 | 9 项 | 5 张 | 小结 | §1 问题与目标约 200 字；§6 评价设计与结果约 280 字 | 约 2 分钟 |
 
 报告正文约 2,400 字，每人约 480 字；汇报 10 分钟，每人约 2 分钟，顺序与报告章节一致。每人的 `reports/<缩写>/summary.md` 是报告段落和汇报页的底稿，里面列出本人的 PR 和产出文件，汇报时可以直接指给老师看。
 
@@ -135,7 +136,7 @@ python main.py all --sample          # 运行时打印“待完成（成员）�
 
 每个 PR 请下一位成员看一遍，重点看结论是否有数字支撑、有没有用到不该用的字段：
 
-YHT → GSB → TYX → LSY → ZC → YHT（箭头表示“由后者审阅”）。
+YHT → GSB → ZC → LSY → TYX → YHT（箭头表示“由后者审阅”）。
 
 ## 5 两周安排
 

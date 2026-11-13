@@ -15,7 +15,7 @@ def test_full_pipeline_on_sample(ws):
     assert (ws.report_dir("yht") / "missing_summary.csv").exists()
     assert (ws.report_dir("gsb") / "delay_rate_by_dep_hour.png").exists()
     assert (ws.report_dir("gsb") / "importance_logreg.csv").exists()
-    assert (ws.report_dir("zc") / "pr_auc_by_model.png").exists()
+    assert (ws.report_dir("tyx") / "pr_auc_by_model.png").exists()
 
 
 def test_running_one_stage_builds_missing_upstream(ws):

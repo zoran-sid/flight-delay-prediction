@@ -1,4 +1,4 @@
-"""机场近况特征：预测时点之前，出发机场的航班延误得厉害吗。维护：TYX。
+"""机场近况特征：预测时点之前，出发机场的航班延误得厉害吗。维护：ZC。
 
 天气、流量控制会让一个机场在一段时间内的航班普遍延误，所以“刚刚起飞的那些航班延误了多少”
 对接下来的航班很有预示作用。只能用预测时点 T 之前已经实际起飞的航班。
@@ -36,4 +36,4 @@ def airport_status_features(clean: pd.DataFrame) -> pd.DataFrame:
     全量 176 万行应在两分钟内算完：按 (origin, flight_date) 分组，组内把 act_dep_ts 排序后
     用 np.searchsorted 和累计和求窗口内的个数与总和，不要逐行筛选。
     """
-    pending("TYX", "airport_status_features 机场近况特征")
+    pending("ZC", "airport_status_features 机场近况特征")
