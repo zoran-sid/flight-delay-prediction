@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..todo import pending
 
 
 def congestion_features(clean: pd.DataFrame) -> pd.DataFrame:
@@ -15,4 +14,18 @@ def congestion_features(clean: pd.DataFrame) -> pd.DataFrame:
 
     小时 = hhmm // 100 % 24（2400 记为 0 点）。“同一天”都按 flight_date 算。
     """
-    pending("ZC", "congestion_features 机场拥堵特征")
+    hours = pd.DataFrame(
+        {
+            "flight_date": clean["flight_date"],
+            "origin": clean["origin"],
+            "dest": clean["dest"],
+            "dep_hour": clean["crs_dep_time"] // 100 % 24,
+            "arr_hour": clean["crs_arr_time"] // 100 % 24,
+        }
+    )
+    departures = hours.groupby(["flight_date", "origin", "dep_hour"])["origin"].transform("size")
+    arrivals = hours.groupby(["flight_date", "dest", "arr_hour"])["dest"].transform("size")
+    return pd.DataFrame(
+        {"origin_hour_flights": departures.astype("int64"), "dest_hour_flights": arrivals.astype("int64")},
+        index=clean.index,
+    )

@@ -6,10 +6,18 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
-from ..config import LEAD_MINUTES, STATUS_WINDOW_MINUTES  # noqa: F401  （实现时会用到）
-from ..todo import pending
+from ..config import LEAD_MINUTES, STATUS_WINDOW_MINUTES
+
+LATE_MINUTES = 15  # 起飞延误不少于这么多分钟算“延误”
+OVERDUE_GRACE_MINUTES = 15  # 计划起飞时刻早于 T 这么多分钟还没飞，才算积压
+
+
+def _seconds(timestamps: pd.Series) -> np.ndarray:
+    """时间戳 → 整数秒，方便用 searchsorted 比较。"""
+    return timestamps.to_numpy().astype("datetime64[s]").astype("int64")
 
 STATUS_COLUMNS = [
     "origin_recent_departures",
@@ -36,4 +44,31 @@ def airport_status_features(clean: pd.DataFrame) -> pd.DataFrame:
     全量 176 万行应在两分钟内算完：按 (origin, flight_date) 分组，组内把 act_dep_ts 排序后
     用 np.searchsorted 和累计和求窗口内的个数与总和，不要逐行筛选。
     """
-    pending("ZC", "airport_status_features 机场近况特征")
+    actual, scheduled = _seconds(clean["act_dep_ts"]), _seconds(clean["crs_dep_ts"])
+    prediction_time = scheduled - LEAD_MINUTES * 60
+    delay = clean["dep_delay"].clip(lower=0).to_numpy(dtype="float64")
+    late = (clean["dep_delay"] >= LATE_MINUTES).to_numpy(dtype="float64")
+    result = np.zeros((len(clean), len(STATUS_COLUMNS)))
+
+    airport_day = clean["origin"].astype(str) + clean["flight_date"].dt.strftime("%Y%m%d")
+    for rows in airport_day.groupby(airport_day.to_numpy()).indices.values():
+        # 这个机场这一天的航班按实际起飞时刻排序；前缀和让“某个时间窗内的总和”变成两次查表
+        order = np.argsort(actual[rows], kind="stable")
+        departed_at = actual[rows][order]
+        delay_before = np.concatenate([[0.0], np.cumsum(delay[rows][order])])
+        late_before = np.concatenate([[0.0], np.cumsum(late[rows][order])])
+
+        t = prediction_time[rows]
+        departed = np.searchsorted(departed_at, t, side="left")  # 实际起飞 < T 的航班数
+        too_old = np.searchsorted(departed_at, t - STATUS_WINDOW_MINUTES * 60, side="left")  # 早于时间窗的
+        recent = departed - too_old
+        should_have_left = np.searchsorted(np.sort(scheduled[rows]), t - OVERDUE_GRACE_MINUTES * 60, side="left")
+
+        some = np.maximum(recent, 1)  # 避免除以 0；recent 为 0 时分子也是 0
+        result[rows, 0] = recent
+        result[rows, 1] = (delay_before[departed] - delay_before[too_old]) / some
+        result[rows, 2] = (late_before[departed] - late_before[too_old]) / some
+        result[rows, 3] = np.maximum(should_have_left - departed, 0)
+
+    block = pd.DataFrame(result, index=clean.index, columns=STATUS_COLUMNS)
+    return block.astype({"origin_recent_departures": "int64", "origin_overdue_departures": "int64"})
