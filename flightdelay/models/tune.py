@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import itertools
+import time
 from typing import Callable
 
 import pandas as pd
+from sklearn.metrics import average_precision_score
 
 from ..config import Workspace
+from ..evaluation.split import assign_split
 from ..schema import validate_features
 from ..todo import pending
 from .registry import SEARCH_SPACES
@@ -19,7 +23,36 @@ def tune(features: pd.DataFrame, make_model: Callable, grid: dict[str, list]) ->
     valid_pr_auc 和 fit_seconds（训练耗时，秒）。
     切分用 evaluation.split.assign_split；**不能读取测试期的任何一行**（验收测试会检查）。
     """
-    pending("LSY", "tune 网格搜索")
+    features = validate_features(features)
+    split = assign_split(features["flight_date"])
+    train = features[split == "train"]
+    valid = features[split == "valid"]
+    columns = [
+        column for column in features.columns
+        if column not in {"flight_id", "flight_date", "is_delayed"}
+    ]
+    if train.empty:
+        raise ValueError("训练期没有航班，请检查切分日期")
+    if valid.empty:
+        raise ValueError("验证期没有航班，请检查切分日期")
+
+    keys = list(grid)
+    results = []
+    for values in itertools.product(*(grid[key] for key in keys)):
+        params = dict(zip(keys, values))
+        model = make_model(**params)
+        started = time.perf_counter()
+        model.fit(train[columns], train["is_delayed"])
+        fit_seconds = time.perf_counter() - started
+        probabilities = model.predict_proba(valid[columns])[:, 1]
+        results.append(
+            {
+                **params,
+                "valid_pr_auc": average_precision_score(valid["is_delayed"], probabilities),
+                "fit_seconds": fit_seconds,
+            }
+        )
+    return pd.DataFrame(results).sort_values("valid_pr_auc", ascending=False, ignore_index=True)
 
 
 def run(ws: Workspace) -> None:
