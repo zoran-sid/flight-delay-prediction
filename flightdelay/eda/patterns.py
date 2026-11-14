@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
+from ..evaluation.split import assign_split
 from ..plotting import COLORS, new_figure, save_figure
 from ..schema import TARGET
-from ..todo import pending
 
 
 def with_dep_hour(clean: pd.DataFrame) -> pd.DataFrame:
@@ -31,7 +32,15 @@ def add_interval(table: pd.DataFrame, z: float = 1.96) -> pd.DataFrame:
     以 p = delayed / flights、n = flights 计：
     中心 = (p + z²/2n) / (1 + z²/n)，半宽 = z·sqrt(p(1−p)/n + z²/4n²) / (1 + z²/n)。
     """
-    pending("GSB", "add_interval 延误率置信区间")
+    p = table["delayed"] / table["flights"]
+    n = table["flights"].astype(float)
+    denominator = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denominator
+    half = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denominator
+    return table.assign(
+        ci_low=(center - half).clip(lower=0.0),
+        ci_high=(center + half).clip(upper=1.0),
+    )
 
 
 def daily_delay_rate(clean: pd.DataFrame) -> pd.DataFrame:
@@ -39,7 +48,12 @@ def daily_delay_rate(clean: pd.DataFrame) -> pd.DataFrame:
     以及 split（该日属于 train / valid / test，用 evaluation.split.assign_split 得到）。
     用来找异常日，并比较训练期和测试期的延误水平。
     """
-    pending("GSB", "daily_delay_rate 每日延误率")
+    grouped = clean.groupby("flight_date", observed=True)[TARGET]
+    table = grouped.agg(flights="size", delayed="sum").reset_index()
+    table["delay_rate"] = table["delayed"] / table["flights"]
+    table = table.sort_values("flight_date").reset_index(drop=True)
+    table["split"] = assign_split(table["flight_date"]).to_numpy()
+    return table[["flight_date", "flights", "delayed", "delay_rate", "split"]]
 
 
 def plot_delay_rate(table: pd.DataFrame, key: str, path: Path, title: str | None = None) -> Path:
