@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
-from ..todo import pending
+from ..evaluation.split import assign_split
 
 
 def psi(expected: pd.Series, actual: pd.Series, floor: float = 1e-4) -> float:
@@ -13,7 +14,14 @@ def psi(expected: pd.Series, actual: pd.Series, floor: float = 1e-4) -> float:
     先算每个取值在两组中的占比 e、a（取值范围为两组的并集，占比小于 floor 的按 floor 计），
     PSI = Σ (a − e) · ln(a / e)。两组分布相同时为 0。常用经验线：0.1 以下稳定，0.25 以上明显变化。
     """
-    pending("GSB", "psi 分布差异")
+    e_share = expected.value_counts(normalize=True)
+    a_share = actual.value_counts(normalize=True)
+    if e_share.empty or a_share.empty:
+        return 0.0
+    index = e_share.index.union(a_share.index)
+    e = e_share.reindex(index, fill_value=0.0).clip(lower=floor)
+    a = a_share.reindex(index, fill_value=0.0).clip(lower=floor)
+    return float(((a - e) * np.log(a / e)).sum())
 
 
 def period_shift(clean: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
@@ -21,4 +29,8 @@ def period_shift(clean: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
 
     切分用 evaluation.split.assign_split(clean["flight_date"])。
     """
-    pending("GSB", "period_shift 训练期与测试期的分布差异")
+    split = assign_split(clean["flight_date"])
+    train = clean.loc[split.to_numpy() == "train"]
+    test = clean.loc[split.to_numpy() == "test"]
+    rows = [{"column": column, "psi": psi(train[column], test[column])} for column in columns]
+    return pd.DataFrame(rows, columns=["column", "psi"]).sort_values("psi", ascending=False).reset_index(drop=True)
