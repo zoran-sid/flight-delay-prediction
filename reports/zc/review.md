@@ -16,6 +16,7 @@
 - 新增原始集合、午夜、未来事件、最大支持时钟图、重复计划、六月排除和端到端测试。
 - `all --sample`、`check --sample`、`audit --sample`、`ablation --sample`、`leadcurve --sample`：输出隔离到样例工作区。
 - 真实 `all`、`audit`、`ablation`、`leadcurve`、`check` 的退出码、耗时、数据校验、库版本和计算代码提交见 `run_manifest.json`。
+- 样例 ablation/leadcurve 固定单线程，避免小型 CI 上线程过量；本地实测约 3.2 / 9.4 秒。真实实验仍为已登记的 8 线程，结果和清单未变。
 - 数据 SHA-256：`2499c91ff71e6ef46258c34d28e285515d7ce32d77d23235494591cf69cb29d6`，保持不变。
 
 ## 一个可手算的边界例子

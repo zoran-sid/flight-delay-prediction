@@ -77,12 +77,13 @@ def run(ws: Workspace) -> None:
     started = time.perf_counter()
     clean = validate_clean(pd.read_parquet(ws.clean_path))
     context = observation_context(load_raw(ws))
-    curve = lead_time_curve(clean, make_model=lambda: make_lgbm(n_jobs=8), context=context)
+    threads = 1 if ws.is_sample else 8
+    curve = lead_time_curve(clean, make_model=lambda: make_lgbm(n_jobs=threads), context=context)
     out = ws.report_dir("zc")
     curve.to_csv(out / "lead_time_curve.csv", index=False)
     plot_lead_time_curve(curve, out / "lead_time_curve.png")
     (out / "lead_time_manifest.json").write_text(json.dumps({
-        "params": LGBM_PARAMS, "n_jobs": 8, "elapsed_seconds": time.perf_counter() - started,
+        "params": LGBM_PARAMS, "n_jobs": threads, "elapsed_seconds": time.perf_counter() - started,
         "context": "raw schedules; same-day inferred reference clock",
         "leads": LEADS, "selection": "none; 120 minutes fixed before evaluation",
     }, indent=2) + "\n")

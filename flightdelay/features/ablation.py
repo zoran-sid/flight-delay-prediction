@@ -57,10 +57,11 @@ def run(ws: Workspace) -> None:
     """Prespecified fixed-report run; freeze record is reports/zc/experiment_plan.md."""
     started = time.perf_counter()
     features = pd.read_parquet(ws.features_path)
-    table = ablation_table(features, make_model=lambda: make_lgbm(n_jobs=8), include_test=True)
+    threads = 1 if ws.is_sample else 8
+    table = ablation_table(features, make_model=lambda: make_lgbm(n_jobs=threads), include_test=True)
     out = ws.report_dir("zc")
     table.to_csv(out / "ablation.csv", index=False)
-    manifest = {"model": "LightGBM", "params": LGBM_PARAMS, "n_jobs": 8, "seed": SEED, "lead_minutes": LEAD_MINUTES,
+    manifest = {"model": "LightGBM", "params": LGBM_PARAMS, "n_jobs": threads, "seed": SEED, "lead_minutes": LEAD_MINUTES,
                 "feature_sets": {label: groups for label, groups in ABLATIONS},
                 "elapsed_seconds": time.perf_counter() - started,
                 "selection": "none; all predeclared comparisons retained; fixed previously viewed June report"}
