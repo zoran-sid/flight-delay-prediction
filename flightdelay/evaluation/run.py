@@ -8,10 +8,11 @@ from ..config import Workspace
 from ..plotting import COLORS, new_figure, save_figure
 from ..schema import validate_predictions
 from ..todo import attempt
-from .errors import slice_metrics
+from .calibration import calibration_validation_table
+from .errors import failure_cases, slice_metrics
 from .metrics import score, score_predictions
-from .threshold import choose_threshold
-from .uncertainty import bootstrap_table
+from .threshold import choose_threshold, cost_sensitivity_table
+from .uncertainty import bootstrap_table, day_bootstrap_ci, paired_pr_auc_ci
 
 SLICE_KEYS = ("carrier", "origin", "flight_date")  # 按天分片可以看出结果在不同日子之间波动多大
 
@@ -67,11 +68,59 @@ def run(ws: Workspace) -> None:
     plot_pr_auc(metrics, out / "pr_auc_by_model.png")
 
     clean = pd.read_parquet(ws.clean_path)
+    features = pd.read_parquet(ws.features_path)
     chosen = best_model(metrics)
     threshold = chosen_threshold(predictions, chosen)
+    date_lookup = clean[["flight_id", "flight_date"]]
+    day_rows = []
+    for (model, split), group in predictions.groupby(["model", "split"], sort=True):
+        dated = group.merge(date_lookup, on="flight_id", how="left", validate="one_to_one")
+        low, high = day_bootstrap_ci(
+            dated["y_true"], dated["y_prob"], dated["flight_date"]
+        )
+        day_rows.append(
+            {
+                "model": model,
+                "split": split,
+                "n_days": dated["flight_date"].nunique(),
+                "pr_auc": score(dated["y_true"], dated["y_prob"])["pr_auc"],
+                "ci_low": low,
+                "ci_high": high,
+            }
+        )
+
+    comparison_models = sorted(
+        model for model in predictions["model"].unique() if model != chosen and not model.endswith("_cal")
+    )
+    paired_rows = []
+    for split in ("valid", "test"):
+        for comparison in comparison_models:
+            low, high = paired_pr_auc_ci(predictions, clean, chosen, comparison, split)
+            paired = predictions.loc[
+                (predictions["split"] == split) & predictions["model"].isin([chosen, comparison])
+            ].pivot(index="flight_id", columns="model", values=["y_true", "y_prob"])
+            point_difference = score(paired[("y_true", chosen)], paired[("y_prob", chosen)])["pr_auc"] - score(
+                paired[("y_true", comparison)], paired[("y_prob", comparison)]
+            )["pr_auc"]
+            paired_rows.append(
+                {
+                    "model_a": chosen,
+                    "model_b": comparison,
+                    "split": split,
+                    "pr_auc_difference": point_difference,
+                    "ci_low": low,
+                    "ci_high": high,
+                }
+            )
+
     tables = {
         "metrics_ci": attempt(bootstrap_table, predictions),
+        "metrics_day_ci": pd.DataFrame(day_rows),
+        "paired_pr_auc_ci": pd.DataFrame(paired_rows),
         "metrics_at_threshold": metrics_at_chosen_threshold(predictions),
+        "cost_sensitivity": attempt(cost_sensitivity_table, predictions),
+        "calibration_validation": attempt(calibration_validation_table, predictions, clean, chosen),
+        "failure_cases": attempt(failure_cases, predictions, clean, features, chosen, threshold),
         **{
             f"slices_by_{key}": attempt(slice_metrics, predictions, clean, key, chosen, "test", threshold)
             for key in SLICE_KEYS
