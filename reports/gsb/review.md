@@ -24,6 +24,17 @@
 环境：Python 3.10.4、pandas 2.3.3、NumPy 2.2.6、scikit-learn 1.7.2、LightGBM 4.7.0。
 与整合记录的 Python 3.12 / scikit-learn 1.9.1 不同，但测试期指标与 `reports/tyx/metrics.csv` 一致（0.704 / 0.803），说明口径没有漂移。
 
+**复跑记录**（2026-11-15 14:16，直接解压 PR 分支 `gsb/round2-evidence` 的原始压缩包运行，不是本地工作副本）：
+
+| 检查 | 结果 |
+| --- | --- |
+| `pytest tests/gsb`（JUnit 统计） | 24 tests / 0 failed / 0 errors / 0 skipped，4.3 s，exit 0 |
+| `pytest`（JUnit 统计） | 126 tests / 0 failed / 0 errors / 0 skipped，36.5 s，exit 0 |
+| `main.py all --sample` + `check --sample` | 通过；清洗 11,717 行、特征 20 个、三张表符合契约 |
+| `main.py all` + `check`（真实数据） | 通过；清洗 1,758,020 行、预测 1,882,212 行；lgbm test PR-AUC 0.704 / ROC 0.803；阈值 0.14 |
+
+日志：`work/r2/verification-pr18.log`（本地记录，未提交进仓库）。
+
 ## 3 需要实际审核的文件（按优先级）
 
 1. `flightdelay/eda/patterns.py`：`split_summary` 是否按航班加权、`plot_daily_delay_rate` 是否只读表不重算、是否不修改入参。
