@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.frozen import FrozenEstimator
+
+try:
+    from sklearn.frozen import FrozenEstimator
+except ImportError:  # scikit-learn 1.5 使用 prefit，保持 requirements.txt 声明的兼容范围。
+    FrozenEstimator = None
 
 
 def calibrate(model, X_valid, y_valid, method: str = "isotonic"):
@@ -15,6 +19,9 @@ def calibrate(model, X_valid, y_valid, method: str = "isotonic"):
     """
     if method not in {"isotonic", "sigmoid"}:
         raise ValueError("method 必须是 isotonic 或 sigmoid")
-    calibrated = CalibratedClassifierCV(FrozenEstimator(model), method=method)
+    if FrozenEstimator is None:
+        calibrated = CalibratedClassifierCV(model, method=method, cv="prefit")
+    else:
+        calibrated = CalibratedClassifierCV(FrozenEstimator(model), method=method)
     calibrated.fit(X_valid, y_valid)
     return calibrated

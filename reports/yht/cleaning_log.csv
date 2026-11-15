@@ -1,0 +1,5 @@
+rule,rows
+duplicate,0
+bad_time,0
+bad_distance,0
+bad_duration,0
