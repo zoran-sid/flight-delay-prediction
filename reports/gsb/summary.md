@@ -5,7 +5,8 @@
 > 数据：BTS 2024-07 至 2025-06，每 4 天取 1 天；清洗后 1,758,020 个航班、92 个抽样日，总体延误率 20.9%。
 > 训练 76 天（1,444,318 班，19.8%）、验证 8 天（153,765 班，22.3%）、测试 8 天（159,937 班，28.9%）。
 >
-> 版本：第二轮 `gsb/round2-evidence` 分支。数字来自 develop 上 `python main.py all` 的真实数据运行，
+> 版本：第二轮 PR [#18](https://github.com/zoran-sid/flight-delay-prediction/pull/18)（分支 `gsb/round2-evidence`）。
+> 数字来自 develop 上 `python main.py all` 的真实数据运行，
 > 并与 `reports/gsb/*.csv`、`reports/tyx/metrics*.csv` 的当前版本核对一致。2025-06 测试期在第一轮已查看，
 > 本轮只作固定测试期报告，不声称是全新独立测试集。
 
