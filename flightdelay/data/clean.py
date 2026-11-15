@@ -30,13 +30,17 @@ def _number(raw: pd.DataFrame, name: str) -> pd.Series:
 
 
 def _valid_hhmm(values: pd.Series) -> pd.Series:
-    """合法的 hhmm：0 到 2400 之间，且分钟部分不超过 59（2400 记作 0 点，是合法的）。"""
-    return values.notna() & values.between(0, 2400) & (values % 100 <= 59)
+    """合法的 hhmm：整数、0 到 2400 之间，且分钟部分不超过 59。
+
+    2400 是合法的 24:00（当天的结束，也等于次日 0 点）；1060（分钟 60）不合法；
+    小数（如 830.5）、无穷大和缺失都不合法。
+    """
+    return values.notna() & values.between(0, 2400) & (values % 100 <= 59) & (values % 1 == 0)
 
 
 def _minutes(hhmm: pd.Series) -> pd.Series:
-    """hhmm → 距 0 点的分钟数（2400 记为 0 点）。"""
-    return (hhmm // 100 % 24) * 60 + hhmm % 100
+    """hhmm → 距当天 0 点的分钟数。2400 记作 1440（次日 0 点），这样跨天信息不会丢。"""
+    return (hhmm // 100) * 60 + hhmm % 100
 
 
 def add_timestamps(df: pd.DataFrame) -> pd.DataFrame:
@@ -44,6 +48,7 @@ def add_timestamps(df: pd.DataFrame) -> pd.DataFrame:
 
     计划到达的日期：到达时刻的 hhmm 可能已经是第二天，用 起飞分钟 + 计划时长 − 到达分钟
     是否接近 1440 的整数倍来判断跨了几天（时差只有几小时，不会影响四舍五入）。
+    2400 在 _minutes 里记成 1440 分钟，所以计划起飞是 24:00 时时间戳落在次日 0 点。
     """
     dep, arr = _minutes(df["crs_dep_time"]), _minutes(df["crs_arr_time"])
     elapsed = df["crs_elapsed_time"].fillna((arr - dep) % 1440)
@@ -61,9 +66,10 @@ def anomaly_flags(raw: pd.DataFrame) -> pd.DataFrame:
 
     duplicate    FlightDate、Reporting_Airline、Flight_Number_Reporting_Airline、Origin、CRSDepTime
                  都相同的重复行（第一次出现的不算）
-    bad_time     CRSDepTime 或 CRSArrTime 缺失，或不是合法的 hhmm（应在 0–2400 之间且分钟不超过 59）
-    bad_distance Distance 缺失或不大于 0
-    bad_duration CRSElapsedTime 有值但不大于 0
+    bad_time     CRSDepTime 或 CRSArrTime 缺失、不是整数、或不是合法的 hhmm
+                 （应在 0–2400 之间且分钟不超过 59；2400 合法，1060、小数、无穷大不合法）
+    bad_distance Distance 缺失、不是有限数，或不大于 0
+    bad_duration CRSElapsedTime 有值但不是有限的正数（缺失算正常，不标异常）
     """
     dep, arr = _number(raw, "CRSDepTime"), _number(raw, "CRSArrTime")
     distance = _number(raw, "Distance")
@@ -72,9 +78,9 @@ def anomaly_flags(raw: pd.DataFrame) -> pd.DataFrame:
         {
             "duplicate": raw.duplicated(subset=_DUPLICATE_KEYS, keep="first").to_numpy(),
             "bad_time": ~(_valid_hhmm(dep) & _valid_hhmm(arr)).to_numpy(),
-            "bad_distance": ~(distance > 0).to_numpy(),
-            # 计划时长缺失是正常情况（清洗时用时刻反推），不算异常；有值却不大于 0 才是异常
-            "bad_duration": (elapsed.notna() & ~(elapsed > 0)).to_numpy(),
+            "bad_distance": ~(np.isfinite(distance) & (distance > 0)).to_numpy(),
+            # 计划时长缺失是正常情况（清洗时用时刻反推），不算异常；有值却不是有限的正数才是异常
+            "bad_duration": (elapsed.notna() & ~(np.isfinite(elapsed) & (elapsed > 0))).to_numpy(),
         },
         index=raw.index,
     )
