@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from ..todo import pending
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.frozen import FrozenEstimator
 
 
 def calibrate(model, X_valid, y_valid, method: str = "isotonic"):
@@ -12,4 +13,8 @@ def calibrate(model, X_valid, y_valid, method: str = "isotonic"):
     method 为 "isotonic" 或 "sigmoid"。
     注意：校准用了验证期的标签，所以校准后模型在验证期的指标偏乐观，结论以测试期为准。
     """
-    pending("LSY", "calibrate 概率校准")
+    if method not in {"isotonic", "sigmoid"}:
+        raise ValueError("method 必须是 isotonic 或 sigmoid")
+    calibrated = CalibratedClassifierCV(FrozenEstimator(model), method=method)
+    calibrated.fit(X_valid, y_valid)
+    return calibrated

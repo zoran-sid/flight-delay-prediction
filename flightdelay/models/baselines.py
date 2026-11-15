@@ -39,10 +39,30 @@ class GroupRateBaseline(ClassifierMixin, BaseEstimator):
         self.prior_weight = prior_weight
 
     def fit(self, X, y):
-        pending("LSY", "GroupRateBaseline 分组延误率基线")
+        y = np.asarray(y)
+        if len(X) != len(y):
+            raise ValueError("X 和 y 的行数必须一致")
+        self.classes_ = np.array([0, 1])
+        self.prior_ = float(np.mean(y))
+        groups = X.loc[:, list(self.columns)].copy()
+        groups["_target"] = y
+        summary = groups.groupby(list(self.columns), dropna=False)["_target"].agg(["sum", "count"])
+        denominator = summary["count"] + self.prior_weight
+        self.rates_ = (
+            (summary["sum"] + self.prior_weight * self.prior_) / denominator
+        ).rename("rate")
+        return self
 
     def predict_proba(self, X):
-        pending("LSY", "GroupRateBaseline 分组延误率基线")
+        groups = X.loc[:, list(self.columns)]
+        rates = groups.merge(
+            self.rates_.reset_index(),
+            on=list(self.columns),
+            how="left",
+            sort=False,
+        )["rate"].fillna(self.prior_)
+        p = rates.to_numpy(dtype=float)
+        return np.column_stack([1 - p, p])
 
     def predict(self, X):
         return (self.predict_proba(X)[:, 1] >= 0.5).astype(int)

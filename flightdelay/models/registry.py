@@ -20,7 +20,7 @@ from .baselines import GroupRateBaseline, PriorBaseline
 
 # LightGBM 的起始参数。待完成（LSY）：用 `python main.py tune` 在验证期选出更好的值后改这里，
 # 并在 reports/lsy/summary.md 写明搜索空间、选择理由和训练耗时。
-LGBM_PARAMS = {"n_estimators": 200, "learning_rate": 0.1, "num_leaves": 31}
+LGBM_PARAMS = {"n_estimators": 400, "learning_rate": 0.05, "num_leaves": 127}
 
 
 def make_logreg(C: float = 1.0):
