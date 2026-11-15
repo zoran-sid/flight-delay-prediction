@@ -1,0 +1,14 @@
+check,rows,share_of_flights
+flights,1789161,1.0
+cancelled,26519,0.014822031108435742
+diverted,4622,0.002583333752524228
+reference_missing,31141,0.01740536486095997
+reference_outside_0_1,0,0.0
+reference_missing_on_completed_flight,0,0.0
+cancelled_or_diverted_with_reference,0,0.0
+arr_delay_missing,31141,0.01740536486095997
+reference_present_but_arr_delay_missing,0,0.0
+arr_delay_present_but_reference_missing,0,0.0
+comparable,1758020,0.98259463513904
+agree,1758020,0.98259463513904
+disagree,0,0.0
