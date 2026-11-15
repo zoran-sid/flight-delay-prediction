@@ -3,7 +3,7 @@
 v0 做的事：改列名、去掉没有标签的航班（取消、改航）、生成标签，以及把 hhmm 时刻换成完整的时间戳。
 时间戳都是“某个机场的当地时钟”：起飞用出发地时钟，到达用到达地时钟。数据里没有时区，
 但计划飞行时长不受时区影响，所以 时差 = (计划到达 − 计划起飞) − 计划时长，记在 clock_shift_min 里。
-anomaly_flags 实现后，被标记的异常行会自动从清洗表中去掉，并在 reports/yht/cleaning_log.csv 记录行数。
+anomaly_flags 标出的异常行不会进入清洗表，每条规则影响多少行记在 reports/yht/cleaning_log.csv 里。
 """
 
 from __future__ import annotations
@@ -13,12 +13,25 @@ import pandas as pd
 
 from ..config import DELAY_THRESHOLD_MIN
 from ..schema import CLEAN_COLUMNS, OUTCOME_COLUMNS, RAW_RENAME, TARGET
-from ..todo import attempt, pending
+from ..todo import attempt
 
 ANOMALY_RULES = ["duplicate", "bad_time", "bad_distance", "bad_duration"]
 
+# 同一架次只应出现一次：日期、航司、航班号、出发机场、计划起飞时刻都相同，说明是重复上报的行
+_DUPLICATE_KEYS = ["FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline", "Origin", "CRSDepTime"]
+
 _INT_COLUMNS = ["day_of_week", "flight_number", "crs_dep_time", "crs_arr_time"]
 _FLOAT_COLUMNS = ["crs_elapsed_time", "distance", *(name for name, kind in OUTCOME_COLUMNS.items() if kind == "float")]
+
+
+def _number(raw: pd.DataFrame, name: str) -> pd.Series:
+    """原始列取成数值，非数字或缺失都记为 NaN，后面的比较就不会因为类型报错。"""
+    return pd.to_numeric(raw[name], errors="coerce")
+
+
+def _valid_hhmm(values: pd.Series) -> pd.Series:
+    """合法的 hhmm：0 到 2400 之间，且分钟部分不超过 59（2400 记作 0 点，是合法的）。"""
+    return values.notna() & values.between(0, 2400) & (values % 100 <= 59)
 
 
 def _minutes(hhmm: pd.Series) -> pd.Series:
@@ -52,7 +65,20 @@ def anomaly_flags(raw: pd.DataFrame) -> pd.DataFrame:
     bad_distance Distance 缺失或不大于 0
     bad_duration CRSElapsedTime 有值但不大于 0
     """
-    pending("YHT", "anomaly_flags 异常行标记")
+    dep, arr = _number(raw, "CRSDepTime"), _number(raw, "CRSArrTime")
+    distance = _number(raw, "Distance")
+    elapsed = _number(raw, "CRSElapsedTime")
+    flags = pd.DataFrame(
+        {
+            "duplicate": raw.duplicated(subset=_DUPLICATE_KEYS, keep="first").to_numpy(),
+            "bad_time": ~(_valid_hhmm(dep) & _valid_hhmm(arr)).to_numpy(),
+            "bad_distance": ~(distance > 0).to_numpy(),
+            # 计划时长缺失是正常情况（清洗时用时刻反推），不算异常；有值却不大于 0 才是异常
+            "bad_duration": (elapsed.notna() & ~(elapsed > 0)).to_numpy(),
+        },
+        index=raw.index,
+    )
+    return flags[ANOMALY_RULES]
 
 
 def clean_flights(raw: pd.DataFrame) -> pd.DataFrame:
