@@ -6,6 +6,8 @@
 
 **现状**：第一轮实现与整合已完成，116 项测试通过、0 项跳过；真实数据全流程可复现。当前进入第二轮，按 [第二轮任务清单](docs/round-2-tasks.md) 完成有限的效果改进、正确性审计、稳定性评价与报告证据。评分和个人交付要求见 [课程对照](docs/rubric-map.md)。
 
+**ZC 第二轮交付**：正式特征从原始计划/事件上下文计算，保留没有最终到达标签的供体；同机航段在推导的共同参考钟上排序。原始计划和实际机号在预测时点可得仍是回溯假设，细则见 [接口约定 §5.1](docs/contracts.md#51-第二轮原始上下文路径zc-contract-pr)。本次真实结果与交接状态见 [第二轮整合记录](docs/integration-round-2.md)，个人工作索引见 [贡献记录](docs/contributions.md)。
+
 ## 快速开始
 
 需要 Python 3.10 或以上。
@@ -20,13 +22,13 @@ pip install -r requirements.txt
 # macOS 还需要：brew install libomp（LightGBM 依赖它；没装时主力模型 lgbm 会被跳过并提示）
 
 python main.py all --sample          # 用合成样例跑通全流程，约 10 秒
-python -m pytest                     # 全部测试；“跳过”的就是还没实现的函数
+python -m pytest                     # 全部测试
 ```
 
 真实数据已经在仓库里（`data/flights.parquet`），克隆后直接运行，不需要另外下载：
 
 ```bash
-python main.py all                   # 约 1 分钟，需要约 4 GB 可用内存；图表写入 reports/<缩写>/
+python main.py all                   # 耗时与内存依硬件而异；图表写入 reports/<缩写>/
 ```
 
 ## 常用命令
@@ -37,11 +39,15 @@ python main.py all                   # 约 1 分钟，需要约 4 GB 可用内�
 | `python main.py <阶段> [--sample]` | 只跑一个阶段：`clean` `eda` `features` `tune` `train` `evaluate` `explain`；缺上游产物时会先补跑 |
 | `python main.py check [--sample]` | 检查中间产物是否符合契约 |
 | `python main.py leadcurve` | 提前量曲线：预测时点从起飞前 6 小时到起飞之后，效果怎样变化（约 1 分钟） |
+| `python main.py audit [--sample]` | 逐项特征可用性与原始供体/时钟审计，不训练模型 |
+| `python main.py ablation [--sample]` | 固定参数、行与种子的四组特征消融，全部比较均保留 |
 | `python main.py dataset` | 从 BTS 重新下载 12 个月并生成 `data/flights.parquet`（约 355 MB 下载，平时不需要） |
 | `python -m pytest tests/<缩写>` | 只跑自己模块的测试，如 `tests/lsy` |
 | `python -m pytest` | 全部测试 |
 
 `--sample` 使用随机生成的合成数据，结果写入 `artifacts/sample/`，只用于开发和测试，**不能写进报告**。不加 `--sample` 才是真实数据。
+
+拉取本轮合同变更后，先运行 `python main.py all` 重建已有中间产物，再运行 `audit`、`ablation`、`leadcurve` 和 `check`。`all` 不会自动重跑调参、消融或提前量曲线。预定方案见 `reports/zc/experiment_plan.md`，实测耗时、数据校验和代码版本见 `reports/zc/run_manifest.json`。
 
 ## 流水线与分工
 
