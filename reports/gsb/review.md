@@ -78,4 +78,4 @@
 ## 9 提交
 
 - 分支：`gsb/round2-evidence`
-- PR：待创建（目标 `develop`，关联 Issue #12）
+- PR：[#18](https://github.com/zoran-sid/flight-delay-prediction/pull/18)（目标 `develop`，关联 Issue #12；CI #31 通过）
