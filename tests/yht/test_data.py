@@ -4,10 +4,16 @@ import pandas as pd
 import pytest
 
 from flightdelay.config import DATASET_END, DATASET_START, Workspace
-from flightdelay.data.clean import clean_flights
+from flightdelay.data.clean import ANOMALY_RULES, anomaly_flags, clean_flights
 from flightdelay.data.dataset import is_sampled_day
 from flightdelay.data.load import load_raw, read_bts_zip
-from flightdelay.data.quality import missing_summary, status_summary
+from flightdelay.data.quality import (
+    daily_coverage,
+    label_check,
+    missing_summary,
+    monthly_summary,
+    status_summary,
+)
 from flightdelay.schema import RAW_COLUMNS, ContractError, validate_clean
 
 
@@ -54,6 +60,66 @@ def test_status_summary_adds_up(raw_small):
     counts = status_summary(raw_small).set_index("item")["count"]
     assert counts["flights"] == len(raw_small)
     assert counts["labelled"] == counts["flights"] - counts["cancelled"] - counts["diverted"]
+
+
+def test_monthly_summary_groups_by_month(raw_small):
+    table = monthly_summary(raw_small)
+    assert list(table.columns) == ["month", "flights", "cancelled", "cancel_rate", "delay_rate"]
+    assert table["month"].is_monotonic_increasing
+    assert table["flights"].sum() == len(raw_small)
+    assert table["cancelled"].sum() == int((raw_small["Cancelled"].fillna(0) == 1).sum())
+    assert table["cancel_rate"].between(0, 1).all()
+    assert table["delay_rate"].dropna().between(0, 1).all()
+
+
+def test_daily_coverage_has_one_row_per_date(raw_small):
+    table = daily_coverage(raw_small)
+    assert list(table.columns) == ["flight_date", "flights", "carriers", "cancelled", "cancel_rate"]
+    assert len(table) == raw_small["FlightDate"].nunique()
+    assert table["flight_date"].is_unique
+    assert table["flight_date"].is_monotonic_increasing
+    assert table["flights"].sum() == len(raw_small)
+    assert table["cancelled"].sum() == int((raw_small["Cancelled"] == 1).sum())
+    assert (table["carriers"] >= 1).all()
+    assert (table["cancel_rate"] == table["cancelled"] / table["flights"]).all()
+
+
+def test_label_check_matches_the_bts_flag(raw_small):
+    counts = label_check(raw_small).set_index("item")["count"]
+    kept = (raw_small["Cancelled"] == 0) & (raw_small["Diverted"] == 0)
+    assert counts.sum() == int(kept.sum())
+    assert counts["disagree"] == 0
+    assert counts["unlabelled"] == int((kept & raw_small["ArrDelay"].isna()).sum())
+
+
+def test_anomaly_flags_catch_one_problem_per_row(raw_small):
+    base = raw_small[raw_small["Cancelled"] == 0].head(4).copy()
+    base["Flight_Number_Reporting_Airline"] = [1.0, 2.0, 3.0, 4.0]
+    base.set_index(pd.RangeIndex(4), inplace=True)
+    base.loc[1, "CRSDepTime"] = 2460
+    base.loc[2, "Distance"] = 0.0
+    base.loc[3, "CRSElapsedTime"] = 0.0
+    raw = pd.concat([base, base.iloc[[0]]], ignore_index=True)
+
+    flags = anomaly_flags(raw)
+    assert list(flags.columns) == ANOMALY_RULES
+    assert not flags.loc[0].any()
+    assert flags.loc[1, "bad_time"] and flags.loc[1].sum() == 1
+    assert flags.loc[2, "bad_distance"] and flags.loc[2].sum() == 1
+    assert flags.loc[3, "bad_duration"] and flags.loc[3].sum() == 1
+    assert flags.loc[4, "duplicate"] and flags.loc[4].sum() == 1
+
+
+def test_monthly_summary_gives_nan_delay_rate_without_labels(raw_small):
+    raw = raw_small.copy()
+    month = raw["FlightDate"].str[:7].max()
+    rows = (raw["FlightDate"].str[:7] == month).to_numpy()
+    raw.loc[rows, "Cancelled"] = 1.0
+    raw.loc[rows, "ArrDelay"] = float("nan")
+
+    table = monthly_summary(raw).set_index("month")
+    assert table.loc[month, "cancel_rate"] == 1.0
+    assert pd.isna(table.loc[month, "delay_rate"])
 
 
 def _write_zip(path, frame, extra_files=()):
