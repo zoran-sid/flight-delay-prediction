@@ -37,6 +37,32 @@ def test_predecessor_order_uses_common_clock_not_local_hhmm(raw_small):
     assert features.loc[1, "inbound_sched_gap"] == 20
 
 
+def test_clock_graph_uses_global_support_instead_of_first_path(raw_small):
+    template = schedules(raw_small).head(1)
+    blocks = []
+    # One bad ATL->BBB schedule conflicts with 10 ATL->CCC and 20 CCC->BBB schedules.
+    for origin, dest, shift, n in [("ATL", "BBB", 0, 1), ("ATL", "CCC", 0, 10), ("CCC", "BBB", 60, 20)]:
+        block = pd.concat([template] * n, ignore_index=True)
+        block["Origin"], block["Dest"] = origin, dest
+        block["CRSDepTime"], block["CRSArrTime"] = 800, 900 + shift // 60 * 100
+        block["CRSElapsedTime"] = 60.0
+        blocks.append(block)
+    raw = pd.concat(blocks, ignore_index=True)
+    raw["Flight_Number_Reporting_Airline"] = np.arange(len(raw))
+    context = observation_context(raw)
+    assert context.loc[0, "_dest_offset"] == 60
+    assert not context.loc[0, "_clock_consistent"]
+    assert context.loc[1:, "_clock_consistent"].all()
+
+
+def test_duplicate_schedule_is_counted_once_without_using_its_outcomes(raw_small):
+    raw = schedules(raw_small)
+    duplicate = raw.iloc[[0]].copy()
+    duplicate["ArrDelay"] = np.nan
+    context = observation_context(pd.concat([raw, duplicate], ignore_index=True))
+    assert context.flight_id.tolist() == [0, 1, 2, 3]
+
+
 def test_cancelled_schedule_remains_in_context_and_missing_departure_is_not_observed(raw_small):
     raw = schedules(raw_small)
     raw.loc[2, "Cancelled"] = 1.0

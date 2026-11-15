@@ -23,11 +23,11 @@ def observation_context(raw: pd.DataFrame) -> pd.DataFrame:
     """Keep valid published schedules regardless of eventual outcome/label availability.
 
     flight_id is the original row position. Only valid date/HHMM and airport codes
-    determine membership; cancellation/diversion/arrival labels never determine it.
+    and duplicate schedule keys determine membership; outcome labels never determine it.
     Missing events remain NaT and are never counted as observed departures/arrivals.
     """
     names = [
-        "FlightDate", "Reporting_Airline", "Tail_Number", "Origin", "Dest",
+        "FlightDate", "Reporting_Airline", "Tail_Number", "Flight_Number_Reporting_Airline", "Origin", "Dest",
         "CRSDepTime", "CRSArrTime", "CRSElapsedTime", "Distance", "DepDelay", "ArrDelay",
     ]
     frame = raw[names].reset_index(drop=True).rename(columns=RAW_RENAME).copy()
@@ -39,6 +39,7 @@ def observation_context(raw: pd.DataFrame) -> pd.DataFrame:
     for name in ("crs_dep_time", "crs_arr_time"):
         value = frame[name]
         valid &= value.between(0, 2400) & (value % 100 < 60) & (value % 1 == 0)
+    valid &= ~frame.duplicated(["flight_date", "carrier", "flight_number", "origin", "crs_dep_time"], keep="first")
     frame = frame.loc[valid].copy()
     frame["_duration_known"] = frame["crs_elapsed_time"].gt(0)
     frame.loc[~frame["_duration_known"], "crs_elapsed_time"] = np.nan
@@ -50,9 +51,10 @@ def reference_clock(context: pd.DataFrame) -> pd.DataFrame:
     """Infer relative airport clocks per sampled day from schedule-only clock shifts.
 
     No UTC claim: each connected graph is anchored to ATL when present, otherwise
-    a deterministic airport. Most frequent whole-hour edges are traversed first.
-    Disconnected components are kept separate for aircraft ordering. DST is handled
-    per date; small non-hour schedule residuals are rounded for clock inference only.
+    a deterministic airport. A maximum-support spanning forest limits the influence
+    of isolated inconsistent schedules. Components remain separate for ordering.
+    Offsets are per date, not an exact within-day DST history; residuals are rounded
+    for inference only. Conflicting donor schedules cannot supply an inbound state.
     """
     frame = context.copy()
     known = frame.loc[frame["_duration_known"] & frame["clock_shift_min"].abs().lt(720)].copy()
@@ -61,7 +63,20 @@ def reference_clock(context: pd.DataFrame) -> pd.DataFrame:
     offsets, components = {}, {}
     for day, daily in edges.groupby("flight_date", sort=True):
         graph = defaultdict(list)
+        parent = {}
+
+        def root_of(airport):
+            parent.setdefault(airport, airport)
+            while parent[airport] != airport:
+                parent[airport] = parent[parent[airport]]
+                airport = parent[airport]
+            return airport
+
         for row in daily.sort_values("n", ascending=False, kind="stable").itertuples():
+            left, right = root_of(row.origin), root_of(row.dest)
+            if left == right:
+                continue
+            parent[left] = right
             graph[row.origin].append((row.dest, float(row.shift)))
             graph[row.dest].append((row.origin, -float(row.shift)))
         roots = sorted(graph)
@@ -89,6 +104,8 @@ def reference_clock(context: pd.DataFrame) -> pd.DataFrame:
     for kind in ("crs", "act"):
         frame[f"_{kind}_dep_ref"] = frame[f"{kind}_dep_ts"] - pd.to_timedelta(frame["_origin_offset"], unit="m")
         frame[f"_{kind}_arr_ref"] = frame[f"{kind}_arr_ts"] - pd.to_timedelta(frame["_dest_offset"], unit="m")
+    inferred = frame["_dest_offset"] - frame["_origin_offset"]
+    frame["_clock_consistent"] = frame["_duration_known"] & inferred.eq(frame["clock_shift_min"].div(60).round().mul(60))
     return frame
 
 
@@ -106,9 +123,9 @@ def context_inbound(context: pd.DataFrame, lead_minutes: int = LEAD_MINUTES) -> 
     groups = legs.groupby(["tail_number", "flight_date", "_component"], sort=False)
     out.loc[legs.index, "leg_of_day"] = (groups.cumcount() + 1).to_numpy()
     out.loc[legs.index, "tail_flights_that_day"] = groups["flight_id"].transform("size").to_numpy()
-    columns = ["dest", "_crs_dep_ref", "_crs_arr_ref", "_act_dep_ref", "_act_arr_ref", "dep_delay", "arr_delay"]
+    columns = ["dest", "_clock_consistent", "_crs_dep_ref", "_crs_arr_ref", "_act_dep_ref", "_act_arr_ref", "dep_delay", "arr_delay"]
     previous = groups[columns].shift()
-    connects = previous["dest"].notna() & previous["dest"].eq(legs["origin"])
+    connects = previous["dest"].notna() & previous["dest"].eq(legs["origin"]) & previous["_clock_consistent"].eq(True)
     t = legs["_crs_dep_ref"] - pd.Timedelta(minutes=lead_minutes)
     arrived = connects & previous["_act_arr_ref"].lt(t) & previous["arr_delay"].notna()
     airborne = connects & ~arrived & previous["_act_dep_ref"].lt(t) & previous["dep_delay"].notna()

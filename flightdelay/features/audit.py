@@ -51,11 +51,12 @@ def context_audit(raw: pd.DataFrame, clean: pd.DataFrame, context: pd.DataFrame)
         "context_missing_departure_event": int(context.act_dep_ts.isna().sum()),
         "context_missing_arrival_event": int(context.act_arr_ts.isna().sum()),
         "context_unknown_reference_clock": int(context._crs_dep_ref.isna().sum()),
-        "context_non_hour_clock_shift": int(context.clock_shift_min.mod(60).ne(0).sum()),
+        "context_non_hour_clock_shift": int((context.clock_shift_min.notna() & context.clock_shift_min.mod(60).ne(0)).sum()),
     }
     inferred = context._dest_offset - context._origin_offset
     expected = context.clock_shift_min.div(60).round().mul(60)
     counts["schedule_edges_disagree_with_reference_clock"] = int((inferred.notna() & inferred.ne(expected)).sum())
+    counts["inconsistent_or_unknown_duration_inbound_donors_disabled"] = int((~context._clock_consistent).sum())
     before = build_features(clean)
     after = build_features(clean, context=context)
     for name in feature_columns(after):
