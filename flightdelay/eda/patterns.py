@@ -56,6 +56,64 @@ def daily_delay_rate(clean: pd.DataFrame) -> pd.DataFrame:
     return table[["flight_date", "flights", "delayed", "delay_rate", "split"]]
 
 
+SPLIT_ORDER = ("train", "valid", "test")
+
+
+def split_summary(table: pd.DataFrame) -> pd.DataFrame:
+    """把 daily_delay_rate 的结果按 train / valid / test 汇总，用于在图上标注。
+
+    列：split、start、end、days、flights、delayed、delay_rate。只保留实际出现的期；
+    延误率按该期全部航班重算（不是每日延误率的简单平均）。不修改传入的表。
+    """
+    rows = []
+    for split in SPLIT_ORDER:
+        part = table[table["split"] == split]
+        if part.empty:
+            continue
+        rows.append(
+            {
+                "split": split,
+                "start": part["flight_date"].min(),
+                "end": part["flight_date"].max(),
+                "days": int(len(part)),
+                "flights": int(part["flights"].sum()),
+                "delayed": int(part["delayed"].sum()),
+                "delay_rate": part["delayed"].sum() / part["flights"].sum(),
+            }
+        )
+    return pd.DataFrame(rows, columns=["split", "start", "end", "days", "flights", "delayed", "delay_rate"])
+
+
+def plot_daily_delay_rate(table: pd.DataFrame, path: Path, title: str | None = None) -> Path:
+    """每日延误率折线图，标注训练/验证/测试的边界，并在角落列出每期天数、样本量和延误率。
+
+    数字全部取自传入的 daily_delay_rate 表（与 reports/ 下同名 CSV 一致），图上不另算。
+    """
+    fig, ax = new_figure(9.0, 4.2)
+    dates = pd.to_datetime(table["flight_date"])
+    ax.plot(dates, table["delay_rate"], color=COLORS["primary"], linewidth=1.1, marker="o", markersize=2.5,
+            label="daily delay rate")
+    summary = split_summary(table)
+    for row in summary.itertuples():
+        ax.axvspan(row.start, row.end, color=COLORS["muted"], alpha=0.06, linewidth=0)
+        if row.split != SPLIT_ORDER[0]:
+            ax.axvline(row.start, color=COLORS["accent"], linestyle="--", linewidth=1.0)
+            ax.text(row.start, 0.015, f" {row.split}", transform=ax.get_xaxis_transform(),
+                    rotation=90, ha="left", va="bottom", fontsize=9, color=COLORS["accent"])
+    overall = table["delayed"].sum() / table["flights"].sum()
+    ax.axhline(overall, color=COLORS["muted"], linestyle=":", linewidth=1.0, label=f"overall {overall:.1%}")
+    labels = "\n".join(
+        f"{row.split}: {row.days} days, {row.flights:,} flights, {row.delay_rate:.1%}" for row in summary.itertuples()
+    )
+    ax.text(0.012, 0.97, labels, transform=ax.transAxes, ha="left", va="top", fontsize=8.5,
+            bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": COLORS["muted"], "alpha": 0.85})
+    ax.set_xlabel("flight date")
+    ax.set_ylabel("share of flights delayed 15+ min")
+    ax.set_title(title or "Daily arrival-delay rate with train / valid / test boundaries")
+    ax.legend(frameon=False, loc="upper right")
+    return save_figure(fig, path)
+
+
 def plot_delay_rate(table: pd.DataFrame, key: str, path: Path, title: str | None = None) -> Path:
     """延误率柱状图，虚线为总体延误率。"""
     fig, ax = new_figure()

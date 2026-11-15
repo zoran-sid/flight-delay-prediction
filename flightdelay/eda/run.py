@@ -9,7 +9,14 @@ from ..schema import validate_clean
 from ..todo import attempt
 from .association import association_table
 from .drift import period_shift
-from .patterns import add_interval, daily_delay_rate, delay_rate_by, plot_delay_rate, with_dep_hour
+from .patterns import (
+    add_interval,
+    daily_delay_rate,
+    delay_rate_by,
+    plot_daily_delay_rate,
+    plot_delay_rate,
+    with_dep_hour,
+)
 
 PATTERN_KEYS = ("dep_hour", "day_of_week", "carrier")
 CANDIDATES = ["dep_hour", "day_of_week", "carrier", "origin", "dest"]
@@ -31,4 +38,7 @@ def run(ws: Workspace) -> None:
     for name, table in tables.items():
         if table is not None:
             table.to_csv(out / f"{name}.csv", index=False)
+    daily = tables["daily_delay_rate"]
+    if daily is not None:
+        plot_daily_delay_rate(daily, out / "daily_delay_rate.png")
     print(f"eda: 图表写入 {out}")

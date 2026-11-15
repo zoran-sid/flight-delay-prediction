@@ -31,6 +31,52 @@ def permutation_table(
     return table.sort_values("importance_mean", ascending=False).reset_index(drop=True)
 
 
+# 特征按"信息来源"分组：同一架飞机的来程信息、出发机场近况、计划规模、计划时刻、航线本身。
+# 组内特征高度相关，置换重要性会在它们之间分摊，单看一个特征会低估整组的作用。
+_FEATURE_GROUPS = {
+    "inbound_delay": "inbound_aircraft",
+    "inbound_sched_gap": "inbound_aircraft",
+    "inbound_state": "inbound_aircraft",
+    "leg_of_day": "inbound_aircraft",
+    "tail_flights_that_day": "inbound_aircraft",
+    "origin_overdue_departures": "airport_status",
+    "origin_recent_late_share": "airport_status",
+    "origin_recent_departures": "airport_status",
+    "origin_recent_dep_delay": "airport_status",
+    "origin_hour_flights": "planned_scale",
+    "dest_hour_flights": "planned_scale",
+    "origin_share": "planned_scale",
+    "dest_share": "planned_scale",
+    "carrier_share": "planned_scale",
+    "dep_minute_of_day": "schedule_time",
+    "dep_hour": "schedule_time",
+    "day_of_week": "schedule_time",
+    "is_weekend": "schedule_time",
+    "distance": "route",
+    "crs_elapsed_time": "route",
+}
+
+
+def feature_group(feature: str) -> str:
+    """特征所属的信息组；未登记的特征归入 other，方便特征表变化时仍能出结果。"""
+    return _FEATURE_GROUPS.get(feature, "other")
+
+
+def group_importance(table: pd.DataFrame) -> pd.DataFrame:
+    """把 permutation_table 的特征级重要性按信息组合并：group、features、importance_mean、importance_share。
+
+    importance_mean 是组内特征之和；importance_share 是组和占全部正重要性的比例（组和为负时记 0）。
+    负的组和表示打乱该组后指标没有变差，按噪声处理，不解释成"负作用"。
+    """
+    grouped = table.assign(group=table["feature"].map(feature_group))
+    agg = grouped.groupby("group", observed=True).agg(
+        features=("feature", "size"), importance_mean=("importance_mean", "sum")
+    ).reset_index()
+    positive = agg["importance_mean"].clip(lower=0.0).sum()
+    agg["importance_share"] = agg["importance_mean"].clip(lower=0.0) / positive if positive > 0 else 0.0
+    return agg.sort_values("importance_mean", ascending=False).reset_index(drop=True)
+
+
 def run(ws: Workspace) -> None:
     """explain 阶段入口：对每个已保存的模型（基线 prior 除外）在验证集上计算置换重要性。"""
     features = validate_features(pd.read_parquet(ws.features_path))
@@ -42,4 +88,6 @@ def run(ws: Workspace) -> None:
             continue
         table = permutation_table(load_model(ws, name), X, y)
         table.to_csv(out / f"importance_{name}.csv", index=False)
+        if name == "lgbm":
+            group_importance(table).to_csv(out / "importance_groups_lgbm.csv", index=False)
         print(f"explain: {name} 最重要的特征是 {table.loc[0, 'feature']}")
