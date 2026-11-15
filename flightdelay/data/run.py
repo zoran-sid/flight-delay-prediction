@@ -6,16 +6,31 @@ from ..config import Workspace
 from ..plotting import COLORS, new_figure, save_figure
 from ..schema import validate_clean
 from ..todo import attempt
+from .audit import clock_audit, cohort_audit
 from .clean import ANOMALY_RULES, anomaly_flags, clean_flights
 from .load import load_raw
-from .quality import daily_coverage, label_check, missing_summary, monthly_summary, status_summary
+from .quality import (
+    daily_coverage,
+    label_check,
+    label_reference_audit,
+    missing_summary,
+    monthly_summary,
+    status_summary,
+)
 
 QUALITY_TABLES = {
     "missing_summary": missing_summary,
     "status_summary": status_summary,
     "daily_coverage": daily_coverage,
     "label_check": label_check,
+    "label_reference_audit": label_reference_audit,
     "monthly_summary": monthly_summary,  # 选做：按月看季节差异
+}
+
+# 这两张审计表要用到清洗表，所以单独调用（QUALITY_TABLES 里的函数只接收原始表）
+AUDIT_TABLES = {
+    "clock_audit": clock_audit,
+    "cohort_audit": cohort_audit,
 }
 
 
@@ -61,6 +76,11 @@ def run(ws: Workspace) -> None:
     if flags is not None:
         log = flags[ANOMALY_RULES].sum().rename_axis("rule").reset_index(name="rows")
         log.to_csv(out / "cleaning_log.csv", index=False, lineterminator="\n")
+    for name, build in AUDIT_TABLES.items():
+        table = attempt(build, raw, clean)
+        if table is not None:
+            table.to_csv(out / f"{name}.csv", index=False, lineterminator="\n")
+            tables[name] = table
     if "monthly_summary" in tables:
         _plot_monthly(tables["monthly_summary"], out / "monthly_overview.png")
     print(f"clean: 原始 {len(raw):,} 行 → 清洗表 {len(clean):,} 行，延误率 {clean['is_delayed'].mean():.1%}")
