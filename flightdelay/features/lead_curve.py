@@ -3,7 +3,7 @@
 同一个模型、同一组特征，只改预测时点，从起飞前 6 小时一直到计划起飞时刻；最后再加一行
 “起飞之后”（把实际起飞延误也当作输入）作为不同信息条件的参照。
 
-`python main.py leadcurve` 运行（约 2 分钟，不包含在 all 中）。
+`python main.py leadcurve` 运行（耗时写入 manifest，不包含在 all 中）。
 """
 
 from __future__ import annotations

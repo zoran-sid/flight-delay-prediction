@@ -38,7 +38,7 @@ python main.py all                   # 耗时与内存依硬件而异；图表�
 | `python main.py all [--sample]` | 重跑全部阶段 |
 | `python main.py <阶段> [--sample]` | 只跑一个阶段：`clean` `eda` `features` `tune` `train` `evaluate` `explain`；缺上游产物时会先补跑 |
 | `python main.py check [--sample]` | 检查中间产物是否符合契约 |
-| `python main.py leadcurve` | 提前量曲线：预测时点从起飞前 6 小时到起飞之后，效果怎样变化（约 1 分钟） |
+| `python main.py leadcurve` | 固定参数的提前量曲线，含已起飞参照；实测耗时见 `reports/zc/run_manifest.json` |
 | `python main.py audit [--sample]` | 逐项特征可用性与原始供体/时钟审计，不训练模型 |
 | `python main.py ablation [--sample]` | 固定参数、行与种子的四组特征消融，全部比较均保留 |
 | `python main.py dataset` | 从 BTS 重新下载 12 个月并生成 `data/flights.parquet`（约 355 MB 下载，平时不需要） |

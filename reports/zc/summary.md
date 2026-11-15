@@ -2,6 +2,8 @@
 
 本次为第二轮 ZC 交付版；参数固定为第一轮选定的 400 棵树、学习率 0.05、127 个叶节点，种子 6163。六月是第一轮已查看的固定测试期。
 
+交付：[PR #19](https://github.com/zoran-sid/flight-delay-prediction/pull/19)，关联 [Issue #13](https://github.com/zoran-sid/flight-delay-prediction/issues/13)。
+
 ## 我负责的部分
 
 将清洗表中的目标航班与原始计划/事件供体分开，检查预测时点前可用的信息，修正跨机场排序、事后清洗集合和午夜小时计数，维护特征目录与测试，并统一重跑已合入模块的真实结果。

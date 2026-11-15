@@ -2,6 +2,8 @@
 
 日期：2026-11-15。覆盖本次 ZC 的实现、验证、结果和交接；全组最终冻结仍待 LSY/TYX 交付及成员审核。
 
+合同变更交付：[PR #19](https://github.com/zoran-sid/flight-delay-prediction/pull/19)，关联 [Issue #13](https://github.com/zoran-sid/flight-delay-prediction/issues/13)。
+
 ## 输入与范围
 
 已包含 GSB [PR #18](https://github.com/zoran-sid/flight-delay-prediction/pull/18)，并审阅、合入 YHT [PR #17](https://github.com/zoran-sid/flight-delay-prediction/pull/17)。ZC 修改特征、共享入口和本人成果；其他成员 CSV/PNG 统一生成，未替其改写个人小结。

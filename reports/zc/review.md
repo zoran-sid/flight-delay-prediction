@@ -1,6 +1,6 @@
 # ZC 第二轮审核交接
 
-状态：代码、自动测试和真实数据验证已完成；个人审核待 ZC 本人实际完成，AI 不代签。任务见 [Issue #13](https://github.com/zoran-sid/flight-delay-prediction/issues/13)。
+状态：代码、自动测试和真实数据验证已完成；个人审核待 ZC 本人实际完成，AI 不代签。任务见 [Issue #13](https://github.com/zoran-sid/flight-delay-prediction/issues/13)，交付见 [PR #19](https://github.com/zoran-sid/flight-delay-prediction/pull/19)。
 
 ## 建议阅读顺序
 
