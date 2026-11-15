@@ -5,7 +5,7 @@
 ## 1 分支、提交与 PR
 
 - 分支：`yht/round2-quality-audit`，从 `develop`（`b0e5ecf`）切出。
-- PR：到 `develop`，关联 Issue #11（「[Round 2] YHT：数据与时钟质量审计」）；PR 编号在提交后补记到本节。
+- PR：到 `develop`，PR #17（<https://github.com/zoran-sid/flight-delay-prediction/pull/17>），关联 Issue #11（「[Round 2] YHT：数据与时钟质量审计」）。
 - 改动范围（均在本人模块与分配文档内）：
   - `flightdelay/data/clean.py`：`_valid_hhmm`、`_minutes`、`anomaly_flags` 及文档字符串。
   - `flightdelay/data/quality.py`：`label_check` 的核对口径、新增 `label_reference_audit`。
