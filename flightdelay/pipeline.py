@@ -16,6 +16,8 @@ from .eda.explain import run as run_explain
 from .eda.run import run as run_eda
 from .evaluation.run import run as run_evaluate
 from .features.lead_curve import run as run_lead_curve
+from .features.audit import run as run_feature_audit
+from .features.ablation import run as run_ablation
 from .features.run import run as run_features
 from .models.run import run as run_train
 from .models.tune import run as run_tune
@@ -39,6 +41,8 @@ STAGES = {
     "evaluate": Stage(run_evaluate, ("train",), lambda ws: ws.metrics_path),
     "explain": Stage(run_explain, ("train",)),
     "leadcurve": Stage(run_lead_curve, ("clean",), in_all=False),
+    "audit": Stage(run_feature_audit, ("clean",), in_all=False),
+    "ablation": Stage(run_ablation, ("features",), in_all=False),
 }
 
 

@@ -51,11 +51,17 @@ GROUPS = (time_features, schedule_features, congestion_features, inbound_feature
 TIMED_GROUPS = (inbound_features, airport_status_features)
 
 
-def build_features(clean: pd.DataFrame, lead_minutes: int = LEAD_MINUTES) -> pd.DataFrame:
+def build_features(clean: pd.DataFrame, lead_minutes: int = LEAD_MINUTES, context: pd.DataFrame | None = None) -> pd.DataFrame:
     """每个航班一行：主键、标签和数值特征；行数与清洗表相同。
 
     lead_minutes 是预测时点距计划起飞的分钟数，正式流水线始终用默认值。
+    第二轮正式入口提供 observation_context(raw)，避免事后清洗集合影响特征。
+    不提供 context 时保留第一轮函数契约，用于既有验收与历史对照。
     """
+    if context is not None:
+        from .context import contextual_features
+
+        return contextual_features(clean, context, lead_minutes)
     parts = [clean[[*KEYS, TARGET]]]
     for group in GROUPS:
         arguments = (clean, lead_minutes) if group in TIMED_GROUPS else (clean,)
