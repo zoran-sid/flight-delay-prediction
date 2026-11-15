@@ -2,22 +2,26 @@
 
 这是一个五人课程小组项目：用 BTS 2024 年 7 月至 2025 年 6 月的航班数据（仓库里的 `data/flights.parquet`）在航班计划起飞前 2 小时预测到达是否延误。你在帮其中一位成员完成他负责的模块。
 
+当前进入第二轮。第一轮必做函数已实现，基线为 `d18cf3c`（116 项测试通过）。当前任务以 `docs/round-2-tasks.md` 和对应第二轮 Issue 为准；`docs/team-tasks.md` 中原有填空任务保留为第一轮记录。
+
 ## 先读
 
 - `README.md`：怎样运行
-- `docs/team-tasks.md`：这位成员的任务（先问清他是哪位成员）
+- `docs/round-2-tasks.md`：全员规则和这位成员的任务；若提示词或 Issue 已说明成员，直接按该身份工作，否则先问清
+- `docs/rubric-map.md`：评分要求与交付物
 - `docs/contracts.md`：模块之间的表结构和防泄漏规则
 
 ## 规则
 
-1. 不要修改或重新生成 `data/flights.parquet`。只改这位成员负责的文件：`flightdelay/<模块>/`、`tests/<缩写>/`、`reports/<缩写>/summary.md`。不要改 `config.py`、`schema.py`、`sample.py`、`pipeline.py`、`main.py`、别人的模块，也不要改 `tests/<缩写>/test_acceptance.py` 里的期望值。
-2. 任务是把函数体里的 `pending(...)` 换成实现。函数名、参数、返回的列名和计算口径以文档字符串为准，不要改。
-3. 完成标准：`python -m pytest tests/<缩写>` 中对应的验收测试由“跳过”变为“通过”，并且 `python -m pytest` 与 `python main.py all --sample` 都通过。
-4. 防泄漏：预测时点是计划起飞前 2 小时。特征只能用计划信息，以及在预测时点之前已经发生的起飞和到达（细则见 docs/contracts.md 第 5 节）；各机场时钟不同，比较时刻前先换到同一个时钟。任何决定都不能使用测试期（2025 年 6 月）的数据。
+1. 不要修改或重新生成 `data/flights.parquet`。只改本成员的模块、测试、`reports/<缩写>/*.md` 及第二轮明确分配的文档。ZC 负责共享文件、CI 和统一生成的 CSV/PNG；其余成员不直接修改共享文件或他人模块。不得修改原 `test_acceptance.py` 的期望值。
+2. 第二轮按任务清单修复边界问题、增加证据实验和完善报告。保留已有函数接口与输出；新增函数写清口径。需要调整旧语义、共享表或跨模块接口时，由 ZC 处理 contract PR。
+3. 完成标准：本轮交付与验收项满足，`python -m pytest tests/<缩写>`、`python -m pytest`、`python main.py all --sample` 均通过；新增实验给出可复现入口。无有效性能增益也可完成任务，须记录验证结果和停止理由。
+4. 防泄漏：预测时点是计划起飞前 2 小时。特征只能用计划信息，以及在预测时点之前已经发生的起飞和到达（细则见 docs/contracts.md 第 5 节）；各机场时钟不同，比较时刻前先换到同一个时钟。新模型、特征、参数和阈值选择只用允许的训练/验证数据，遵守第二轮预算与冻结协议。六月结果第一轮已查看，不能声称第二轮是全新独立测试。
 5. 只用 `requirements.txt` 里的库；路径用 `Workspace` 取，不写死。
 6. 合成样例（`--sample`）的数字不能写进报告或小结。
 7. 实现保持简单，写清楚做了什么假设，让成员本人能看懂并在汇报时讲清楚。
+8. AI 可以辅助实现、测试和文字；人工审核项留给成员实际完成，不代签。个人 AI 用途和审核记录先写 `reports/<缩写>/review.md`，ZC 汇总共享 AI 记录。
 
 ## 开工提示词（成员可直接使用）
 
-> 我是 <缩写>。请阅读 AGENTS.md、docs/team-tasks.md 中我的任务和 docs/contracts.md，然后实现 `<文件>` 里的 `<函数名>`。先读它的文档字符串和 tests/<缩写>/test_acceptance.py 中对应的测试，实现后运行 `python -m pytest tests/<缩写>`，并向我解释实现思路和每一步的理由。
+> 我是 <缩写>，开始第二轮。请阅读 AGENTS.md、docs/round-2-tasks.md 中的全员规则和我的任务、docs/contracts.md 与 docs/rubric-map.md。从最新 develop 开个人分支，先列实施与验证清单，再完成本人的必做任务。遵守数据、时间切分及算力预算，保留原验收期望值。实现后运行本模块测试、全测试和样例流程，解释实现理由、边界和结果，并给我可审核的 PR、手算例子和问答要点。人工审核项留给我确认。

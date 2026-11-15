@@ -10,3 +10,4 @@
 | 2026-11-13 | ZC | Claude Code | 调研公开的航班延误项目并在本数据上复现其设定；实现提前量曲线实验 `features/lead_curve.py`；指标表加入准确率 | 曲线在真实数据上运行，2 小时一行与主流水线结果一致；其他模型和额外特征的对比只做了一次性实验，未入库 |
 | 2026-11-13 | YHT | DeepSeek Harness（deepseek 模型） | 实现 YHT 的三个待完成函数（`daily_coverage`、`label_check`、`anomaly_flags`）和选做的月度汇总与图，补全 `docs/data.md` 的四处“待补”，写 `reports/yht/summary.md` | YHT 本人已复核：逐行看懂实现与文档，在真实数据上重跑 `python -m pytest tests/yht`、`python main.py clean`，核对 `reports/yht/` 下的表与文中的数字 |
 | 2026-11-15 | ZC | Codex | 第一轮合并检查、解决 AI 使用记录冲突、补充校准的 scikit-learn 1.5 兼容处理和 CI、统一重跑真实 reports，整理 docs/integration-round-1.md | 自动核验：116 项测试通过、样例及真实流水线和契约检查通过；scikit-learn 1.5.2 与 1.9.1 各通过 15 项模型测试；整合变更供 ZC 人工复核 |
+| 2026-11-15 | ZC | Codex | 对照用户提供的课程评分 PDF 制定第二轮五人任务、预算/停止规则和验收标准，核对原始公开项目说明并发布 GitHub 任务 | PDF 三页经文字与页面核对；成员账号按已有 PR/提交核实；公开数值仅标为作者报告，尚未复跑；任务完成与人工审核由各成员后续记录 |
