@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score
 
 from ..config import SEED
-from ..todo import pending
 
 
 def bootstrap_ci(
@@ -20,7 +20,24 @@ def bootstrap_ci(
     局限：这里按航班重抽，没有考虑同一天的航班会一起受天气影响，所以区间偏窄。
     测试期只有 8 天，结果在不同日子之间的波动见 slices_by_flight_date.csv，两者要一起报告。
     """
-    pending("TYX", "bootstrap_ci 自助法置信区间")
+    actual = np.asarray(y_true)
+    probability = np.asarray(y_prob)
+    rng = np.random.default_rng(seed)
+    scores = []
+
+    for _ in range(n_boot):
+        indices = rng.integers(0, len(actual), size=len(actual))
+        sampled_actual = actual[indices]
+        if np.unique(sampled_actual).size < 2:
+            continue
+        scores.append(metric(sampled_actual, probability[indices]))
+
+    if not scores:
+        return float("nan"), float("nan")
+
+    tail = (1 - level) / 2
+    low, high = np.quantile(scores, [tail, 1 - tail])
+    return float(low), float(high)
 
 
 def bootstrap_table(predictions: pd.DataFrame, n_boot: int = 200) -> pd.DataFrame:
