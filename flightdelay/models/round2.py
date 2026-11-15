@@ -29,6 +29,7 @@ from .registry import LGBM_PARAMS, make_lgbm
 
 FEATURE_VERSION = "features.parquet:first-round-20-features"
 SELECTION_MARGIN = 0.003
+TRAINING_THREADS = 8
 
 # Four new combinations are fixed before the real-data run. The current LGBM
 # configuration is evaluated separately as the same-condition baseline.
@@ -125,7 +126,8 @@ def _evaluate(
     train, valid = features.loc[train_mask], features.loc[valid_mask]
     if train.empty or valid.empty:
         raise ValueError(f"{name} 的训练期或验证期为空")
-    model = make_model_fn(**params)
+    effective_params = {**params, "n_jobs": TRAINING_THREADS}
+    model = make_model_fn(**effective_params)
     started = time.perf_counter()
     model.fit(train[columns], train[TARGET])
     fit_seconds = time.perf_counter() - started
@@ -135,7 +137,7 @@ def _evaluate(
     row = {
         "candidate": name,
         "status": "evaluated",
-        "params": json.dumps(params, sort_keys=True),
+        "params": json.dumps(effective_params, sort_keys=True),
         "feature_version": FEATURE_VERSION,
         "train_start": train_start,
         "train_end": train_end,
@@ -185,19 +187,24 @@ def candidate_validation(
 
     table = pd.DataFrame(rows, columns=VALIDATION_COLUMNS)
     baseline_pr = float(table.loc[table["candidate"] == "lgbm_baseline", "pr_auc"].iloc[0])
-    eligible = (table["candidate"] != "lgbm_baseline") & (
+    meets_margin = (table["candidate"] != "lgbm_baseline") & (
         table["pr_auc"] >= baseline_pr + SELECTION_MARGIN
     )
-    table.loc[table["candidate"] != "lgbm_baseline", "status"] = np.where(
-        eligible.loc[table["candidate"] != "lgbm_baseline"],
-        "eligible_for_backtest",
-        "stopped_no_validation_gain",
+    table.loc[table["candidate"] != "lgbm_baseline", "status"] = "stopped_no_validation_gain"
+    table.loc[table["candidate"] != "lgbm_baseline", "selection_reason"] = (
+        f"May PR-AUC did not reach baseline + {SELECTION_MARGIN:.3f}"
     )
-    table.loc[table["candidate"] != "lgbm_baseline", "selection_reason"] = np.where(
-        eligible.loc[table["candidate"] != "lgbm_baseline"],
-        f"May PR-AUC >= baseline + {SELECTION_MARGIN:.3f}",
-        f"May PR-AUC did not reach baseline + {SELECTION_MARGIN:.3f}",
-    )
+    qualified = table.loc[meets_margin]
+    if not qualified.empty:
+        winner = qualified["pr_auc"].idxmax()
+        table.loc[winner, "status"] = "eligible_for_backtest"
+        table.loc[winner, "selection_reason"] = (
+            f"highest May PR-AUC among candidates reaching baseline + {SELECTION_MARGIN:.3f}"
+        )
+        excluded = meets_margin & (table.index != winner)
+        table.loc[excluded, "selection_reason"] = (
+            "reached margin but excluded because at most one candidate may enter backtest"
+        )
     return table.sort_values("pr_auc", ascending=False, ignore_index=True), fitted
 
 
@@ -289,7 +296,7 @@ def calibration_validation(features: pd.DataFrame) -> pd.DataFrame:
     fit_mask = pd.to_datetime(valid["flight_date"]).dt.normalize().isin(fit_dates)
     eval_mask = pd.to_datetime(valid["flight_date"]).dt.normalize().isin(eval_dates)
     columns = feature_columns(features)
-    base = make_lgbm(**LGBM_PARAMS)
+    base = make_lgbm(**LGBM_PARAMS, n_jobs=TRAINING_THREADS)
     base.fit(train[columns], train[TARGET])
     x_fit, y_fit = valid.loc[fit_mask, columns], valid.loc[fit_mask, TARGET]
     x_eval, y_eval = valid.loc[eval_mask, columns], valid.loc[eval_mask, TARGET]

@@ -59,6 +59,29 @@ def test_round2_backtest_requires_eligible_candidate(features_small):
     assert len(table) == 2
 
 
+def test_round2_backtest_accepts_at_most_one_eligible_candidate(features_small):
+    validation = pd.DataFrame(
+        {
+            "candidate": ["lgbm_baseline", "candidate_a", "candidate_b"],
+            "status": [
+                "evaluated",
+                "eligible_for_backtest",
+                "stopped_no_validation_gain",
+            ],
+        }
+    )
+    table = temporal_backtest(
+        features_small,
+        validation,
+        candidates=(
+            ("candidate_a", {"num_leaves": 31}),
+            ("candidate_b", {"num_leaves": 63}),
+        ),
+    )
+    assert set(table["candidate"]) == {"lgbm_baseline", "candidate_a"}
+    assert len(table) == 4
+
+
 def test_calibrate_does_not_mutate_fitted_model(features_small):
     train = features_small[pd.to_datetime(features_small["flight_date"]) <= "2025-04-30"]
     valid = features_small[pd.to_datetime(features_small["flight_date"]) >= "2025-05-01"]
