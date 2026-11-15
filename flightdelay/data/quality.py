@@ -61,24 +61,67 @@ def daily_coverage(raw: pd.DataFrame) -> pd.DataFrame:
 def label_check(raw: pd.DataFrame) -> pd.DataFrame:
     """核对我们的标签与 BTS 自带的 ArrDel15 是否一致。只看未取消、未改航的航班。
 
-    返回两列 item、count，共三行：
-    agree      ArrDelay 不缺失，且 (ArrDelay >= 15) 与 ArrDel15 相同
-    disagree   ArrDelay 不缺失，但两者不同
-    unlabelled ArrDelay 缺失
+    返回两列 item、count，共三行，三行合计等于参与核对的航班数：
+    agree      ArrDelay 不缺失，ArrDel15 是 0/1，且 (ArrDelay >= 15) 与 ArrDel15 相同
+    disagree   ArrDelay 不缺失，ArrDel15 是 0/1，但两者不同
+    unlabelled 没有可比较的一对：ArrDelay 缺失，或 ArrDel15 缺失 / 不是 0、1
+
+    ArrDel15 缺失的飞行没有被算成“一致”。缺失是 BTS 自己的结构性缺失（取消、改航的航班没有到达记录），
+    把它填成 0 会伪造一致，所以单独归到 unlabelled；缺失到底有多少行见 label_reference_audit。
 
     重新生成数据时没有用 BTS 的 ArrDel15，标签是从 ArrDelay 自己算的；这张表用数据自带的判断反过来验证我们没算错。
     """
     kept = (raw["Cancelled"].fillna(0) != 1) & (raw["Diverted"].fillna(0) != 1)
     has_delay = raw["ArrDelay"].notna()
+    reference = pd.to_numeric(raw["ArrDel15"], errors="coerce")
+    has_reference = reference.isin([0, 1])
     ours = raw["ArrDelay"] >= DELAY_THRESHOLD_MIN
-    bts = raw["ArrDel15"].fillna(0) == 1
-    same = ours == bts
+    comparable = kept & has_delay & has_reference
+    same = ours == (reference == 1)
     rows = {
-        "agree": int((kept & has_delay & same).sum()),
-        "disagree": int((kept & has_delay & ~same).sum()),
-        "unlabelled": int((kept & ~has_delay).sum()),
+        "agree": int((comparable & same).sum()),
+        "disagree": int((comparable & ~same).sum()),
+        "unlabelled": int((kept & ~comparable).sum()),
     }
     return pd.DataFrame({"item": list(rows), "count": list(rows.values())})
+
+
+def label_reference_audit(raw: pd.DataFrame) -> pd.DataFrame:
+    """BTS 自带 ArrDel15 的独立质量表：缺失、非法值和真分歧各有多少行。
+
+    列：check 检查项、rows 行数、share_of_flights = rows / 原始航班总数。
+    这张表和 label_check 分开：label_check 只回答“我们能比的那部分一致吗”，
+    这张表回答“参考标签本身缺了多少、缺在哪里”，缺失不能被当成一致。
+    """
+    cancelled = raw["Cancelled"].fillna(0) == 1
+    diverted = raw["Diverted"].fillna(0) == 1
+    arr_delay = pd.to_numeric(raw["ArrDelay"], errors="coerce")
+    reference = pd.to_numeric(raw["ArrDel15"], errors="coerce")
+    has_delay = arr_delay.notna()
+    has_reference = reference.notna()
+    valid_reference = reference.isin([0, 1])
+    both = has_delay & valid_reference
+    ours = arr_delay >= DELAY_THRESHOLD_MIN
+    same = ours == (reference == 1)
+
+    rows = {
+        "flights": len(raw),
+        "cancelled": int(cancelled.sum()),
+        "diverted": int(diverted.sum()),
+        "reference_missing": int((~has_reference).sum()),
+        "reference_outside_0_1": int((has_reference & ~valid_reference).sum()),
+        "reference_missing_on_completed_flight": int((~has_reference & ~cancelled & ~diverted).sum()),
+        "cancelled_or_diverted_with_reference": int(((cancelled | diverted) & has_reference).sum()),
+        "arr_delay_missing": int((~has_delay).sum()),
+        "reference_present_but_arr_delay_missing": int((has_reference & ~has_delay).sum()),
+        "arr_delay_present_but_reference_missing": int((has_delay & ~has_reference).sum()),
+        "comparable": int(both.sum()),
+        "agree": int((both & same).sum()),
+        "disagree": int((both & ~same).sum()),
+    }
+    table = pd.DataFrame({"check": list(rows), "rows": list(rows.values())})
+    table["share_of_flights"] = table["rows"] / max(len(raw), 1)
+    return table
 
 
 def monthly_summary(raw: pd.DataFrame) -> pd.DataFrame:
