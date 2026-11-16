@@ -19,3 +19,7 @@
 - TYX：`metrics_day_ci.csv`、`paired_pr_auc_ci.csv`、`cost_sensitivity.csv`、`calibration_validation.csv`、`failure_cases.csv`、`evaluation_manifest.json`；既有评价包括`metrics.csv`、`metrics_ci.csv`、`metrics_at_threshold.csv`、三张分片表。
 
 索引不替任何成员确认人工审核或评分。全组最终冻结按 [第二轮任务](round-2-tasks.md) 执行。
+
+## 第三轮交付入口
+
+第三轮沿用五人模块，任务及交叉审阅人见 [任务总表](round-3-tasks.md)，总览为 [Issue #29](https://github.com/zoran-sid/flight-delay-prediction/issues/29)。YHT #24、GSB #25、ZC #26、LSY #27、TYX #28 用于记录本轮材料、PR、核验和本人实际审核；发布任务不表示已经完成。
