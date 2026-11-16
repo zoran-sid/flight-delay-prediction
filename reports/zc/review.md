@@ -1,5 +1,7 @@
 # ZC 第二轮审核交接
 
+> 2026-11-16 整合补充：LSY/TYX 第二轮交付已合入，全测试现为 169 passed、0 skipped；真实 all、固定候选实验和 check 通过。统一结果及输入版本见 [整合记录](../../docs/integration-round-2.md) 与 `round2_merge_manifest.json`。下列 155 项为 11 月 15 日 ZC 交付时的历史验证记录。
+
 状态：代码、自动测试和真实数据验证已完成；个人审核待 ZC 本人实际完成，AI 不代签。任务见 [Issue #13](https://github.com/zoran-sid/flight-delay-prediction/issues/13)，交付见 [PR #19](https://github.com/zoran-sid/flight-delay-prediction/pull/19)。
 
 ## 建议阅读顺序

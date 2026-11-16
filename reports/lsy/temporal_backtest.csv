@@ -1,0 +1,3 @@
+candidate,baseline,window,status,params,feature_version,train_end,valid_start,valid_end,n_train,n_valid,pr_auc,roc_auc,brier,fit_seconds,seed,selection_reason
+,lgbm_baseline,train_to_2025_02,not_run_no_eligible_candidate,,round2_raw_context_v1:sha256:143cf6758162306ee9596ff9d9133c714f6d61ff449d8847fbd50851232334fa,2025-02-28,2025-03-01,2025-03-31,1154484,154492,,,,,6163,No May candidate met the pre-registered margin.
+,lgbm_baseline,train_to_2025_03,not_run_no_eligible_candidate,,round2_raw_context_v1:sha256:143cf6758162306ee9596ff9d9133c714f6d61ff449d8847fbd50851232334fa,2025-03-31,2025-04-01,2025-04-30,1308976,135342,,,,,6163,No May candidate met the pre-registered margin.

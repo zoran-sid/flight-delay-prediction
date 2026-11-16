@@ -4,7 +4,7 @@
 
 **问题**：在航班计划起飞前 2 小时，凭航班计划（航司、机场、时刻、距离）和此刻已经发生的事（这架飞机上一段飞得怎么样、出发机场刚才的航班延误得厉害不厉害），给出该航班的延误概率，供航司运控或出行服务方及时安排改签提醒和人手。
 
-**现状**：第一轮实现与整合已完成，116 项测试通过、0 项跳过；真实数据全流程可复现。当前进入第二轮，按 [第二轮任务清单](docs/round-2-tasks.md) 完成有限的效果改进、正确性审计、稳定性评价与报告证据。评分和个人交付要求见 [课程对照](docs/rubric-map.md)。
+**现状**：第二轮五个模块已整合，169 项测试通过、0 项跳过；真实数据主流程、固定候选实验和契约检查通过。有限候选的最大验证增益为 0.000698，低于预定 0.003 门槛，保留现有模型并停止追加搜索。任务依据见 [第二轮任务清单](docs/round-2-tasks.md)。评分和个人交付要求见 [课程对照](docs/rubric-map.md)。
 
 **ZC 第二轮交付**：正式特征从原始计划/事件上下文计算，保留没有最终到达标签的供体；同机航段在推导的共同参考钟上排序。原始计划和实际机号在预测时点可得仍是回溯假设，细则见 [接口约定 §5.1](docs/contracts.md#51-第二轮原始上下文路径zc-contract-pr)。本次真实结果与交接状态见 [第二轮整合记录](docs/integration-round-2.md)，个人工作索引见 [贡献记录](docs/contributions.md)。
 
@@ -21,7 +21,7 @@ pip install -r requirements.txt
 
 # macOS 还需要：brew install libomp（LightGBM 依赖它；没装时主力模型 lgbm 会被跳过并提示）
 
-python main.py all --sample          # 用合成样例跑通全流程，约 10 秒
+python main.py all --sample          # 用合成样例跑通全流程，耗时依硬件而异
 python -m pytest                     # 全部测试
 ```
 
@@ -38,6 +38,7 @@ python main.py all                   # 耗时与内存依硬件而异；图表�
 | `python main.py all [--sample]` | 重跑全部阶段 |
 | `python main.py <阶段> [--sample]` | 只跑一个阶段：`clean` `eda` `features` `tune` `train` `evaluate` `explain`；缺上游产物时会先补跑 |
 | `python main.py check [--sample]` | 检查中间产物是否符合契约 |
+| `python -m flightdelay.models.round2 [--sample]` | 独立运行第二轮固定候选、停止规则与分半五月校准诊断 |
 | `python main.py leadcurve` | 固定参数的提前量曲线，含已起飞参照；实测耗时见 `reports/zc/run_manifest.json` |
 | `python main.py audit [--sample]` | 逐项特征可用性与原始供体/时钟审计，不训练模型 |
 | `python main.py ablation [--sample]` | 固定参数、行与种子的四组特征消融，全部比较均保留 |
@@ -47,7 +48,7 @@ python main.py all                   # 耗时与内存依硬件而异；图表�
 
 `--sample` 使用随机生成的合成数据，结果写入 `artifacts/sample/`，只用于开发和测试，**不能写进报告**。不加 `--sample` 才是真实数据。
 
-拉取本轮合同变更后，先运行 `python main.py all` 重建已有中间产物，再运行 `audit`、`ablation`、`leadcurve` 和 `check`。`all` 不会自动重跑调参、消融或提前量曲线。预定方案见 `reports/zc/experiment_plan.md`，实测耗时、数据校验和代码版本见 `reports/zc/run_manifest.json`。
+拉取本轮合同变更后，先运行 `python main.py all` 重建已有中间产物，再运行 `audit`、`ablation`、`leadcurve` 和 `check`。`all` 不会自动重跑调参、消融或提前量曲线。预定方案见 `reports/zc/experiment_plan.md`，ZC 消融和提前量的耗时、数据校验和代码版本见 `reports/zc/run_manifest.json`；全组统一重跑见 `reports/zc/round2_merge_manifest.json`，LSY/TYX 输入版本见各自 manifest。
 
 ## 流水线与分工
 

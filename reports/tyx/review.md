@@ -9,17 +9,21 @@
 - [ ] 阅读 `paired_pr_auc_ci`，检查模型是否按 `flight_id` 一对一对齐、日期重抽是否共用、缺行/重复/标签不一致是否报错。
 - [ ] 阅读 `threshold.py` 与 `calibration.py`，确认所有代价比固定为 1、2、5、10；阈值只由允许的五月数据选择；校准只在前四个五月有效日拟合、后四日比较，六月不参与。
 - [ ] 阅读 `failure_cases`，确认每个 split 的误报/漏报按 `flight_id` 升序各取前三，预测时点是 `crs_dep_ts - 120 分钟`，只附计划信息与特征表中已有的当时状态，不把事后原因字段当作预测时可知信息。
-- [ ] 审阅真实结果版本差异：本机 `artifacts/real` 复算的 PR-AUC 与仓库现有统一报告不同。待 ZC 用最终冻结预测统一生成新 CSV 后，更新或确认 `summary.md` 中所有第二轮数字及其来源。
+- [ ] 审阅真实结果版本差异：本机 `artifacts/real` 复算的 PR-AUC 与仓库现有统一报告不同。ZC 已用统一预测生成新 CSV，需本人核对 `summary.md` 中所有第二轮数字及其来源。
 - [ ] 确认 PR 描述的验证命令、AI 使用说明和下列手算例子；由本人在完成审核后填写审核人、日期、发现与处置。
 
-## 已由助手执行的验证
+## ZC 整合补记（2026-11-16）
+
+完整测试 169 项通过；默认真实 all/check 已由 ZC 统一执行，五张新增评价 CSV 和 evaluation_manifest.json 已生成。预测与特征哈希一致绑定。正式 PR-AUC 为 0.688318，日级区间 0.6603–0.7162，替代下方旧快照的临时数字。个人确认仍待本人实际执行，不代签。
+
+## 成员提交时由助手执行的验证（历史记录）
 
 - `python -m pytest tests/tyx`：25 passed。
 - `python -m pytest`：146 passed，1 条现存的 YHT pandas `inplace` 弃用警告。
 - `python main.py all --sample`：通过；仅写入 `artifacts/sample/`，样例数字未写入正式结论。
 - `python main.py check --sample`：清洗表、特征表、预测表均符合契约。
 - 真实数据评价：在临时 `Workspace` 读取现有 `artifacts/real/clean.parquet`、`features.parquet`、`predictions.parquet`；evaluation 成功，输出留在 `/tmp/tyx-eval.MwbKcI/reports/tyx/`，没有覆盖仓库自动生成 CSV/PNG。这些本地中间表版本早于仓库统一报告；新增表需 ZC 重跑核对后才能作为正式证据。
-- 尚未完成：`python main.py all` 与 `python main.py check` 的真实默认工作区运行。为避免改写由 ZC 统一维护的真实 CSV/PNG，本 PR 暂用真实输入的隔离 Workspace 验证；由 ZC 统一重跑后确认正式产物。
+- 成员提交时尚未完成、现已由 ZC 补齐：`python main.py all` 与 `python main.py check` 的真实默认工作区运行。为避免改写由 ZC 统一维护的真实 CSV/PNG，本 PR 暂用真实输入的隔离 Workspace 验证；由 ZC 统一重跑后确认正式产物。
 
 ## 可手算例子
 
