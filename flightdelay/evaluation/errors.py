@@ -4,6 +4,25 @@ from __future__ import annotations
 
 import pandas as pd
 
+SCHEDULE_FIELDS = (
+    "carrier",
+    "origin",
+    "dest",
+    "crs_dep_ts",
+    "crs_arr_ts",
+    "crs_elapsed_time",
+    "distance",
+)
+KNOWN_STATUS_FIELDS = (
+    "inbound_state",
+    "inbound_delay",
+    "inbound_sched_gap",
+    "origin_recent_departures",
+    "origin_recent_dep_delay",
+    "origin_recent_late_share",
+    "origin_overdue_departures",
+)
+
 
 def slice_metrics(
     predictions: pd.DataFrame, clean: pd.DataFrame, key: str, model: str, split: str = "test", threshold: float = 0.5
@@ -45,3 +64,56 @@ def slice_metrics(
         .sort_values("n", ascending=False, kind="stable")
         .reset_index(drop=True)
     )
+
+
+def failure_cases(
+    predictions: pd.DataFrame,
+    clean: pd.DataFrame,
+    features: pd.DataFrame,
+    model: str,
+    threshold: float,
+    top_n: int = 3,
+) -> pd.DataFrame:
+    """按 split 和误差类型取 flight_id 最小的前 top_n 个案例。
+
+    附带 T−2h 预测时点、计划字段和特征表中已有的当时可知状态，不推断延误原因。
+    """
+    schedule_fields = [name for name in SCHEDULE_FIELDS if name in clean.columns]
+    status_fields = [name for name in KNOWN_STATUS_FIELDS if name in features.columns]
+    rows = predictions.loc[
+        (predictions["model"] == model) & predictions["split"].isin(["valid", "test"]),
+        ["flight_id", "split", "y_true", "y_prob"],
+    ].copy()
+    rows["predicted_delay"] = rows["y_prob"] >= threshold
+    rows["error_type"] = ""
+    rows.loc[(rows["predicted_delay"]) & (rows["y_true"] == 0), "error_type"] = "false_positive"
+    rows.loc[(~rows["predicted_delay"]) & (rows["y_true"] == 1), "error_type"] = "false_negative"
+    rows = rows.loc[rows["error_type"] != ""].sort_values("flight_id", kind="stable")
+
+    selected = []
+    for (split, error_type), group in rows.groupby(["split", "error_type"], sort=True):
+        sample = group.head(top_n).copy()
+        sample["rank"] = range(1, len(sample) + 1)
+        selected.append(sample)
+    columns = [
+        "split",
+        "error_type",
+        "rank",
+        "flight_id",
+        "threshold",
+        "prediction_time_t_minus_120",
+        "y_prob",
+        "y_true",
+        "predicted_delay",
+        *schedule_fields,
+        *status_fields,
+    ]
+    if not selected:
+        return pd.DataFrame(columns=columns)
+
+    cases = pd.concat(selected, ignore_index=True)
+    cases["threshold"] = threshold
+    cases = cases.merge(clean[["flight_id", *schedule_fields]], on="flight_id", how="left", validate="many_to_one")
+    cases = cases.merge(features[["flight_id", *status_fields]], on="flight_id", how="left", validate="many_to_one")
+    cases["prediction_time_t_minus_120"] = pd.to_datetime(cases["crs_dep_ts"]) - pd.Timedelta(minutes=120)
+    return cases[columns].sort_values(["split", "error_type", "rank"], kind="stable").reset_index(drop=True)
