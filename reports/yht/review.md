@@ -1,4 +1,4 @@
-# YHT 审核记录（第二轮、第三轮）
+﻿# YHT 审核记录（第二轮、第三轮）
 
 > 状态说明：第 1–5 节与第 7 节是第二轮工作中的实现、验证与自查记录；第 6 节是第二轮本人审核项，**YHT 本人已确认完成**（2026-11-15）。第 8–9 节是第三轮的纯文档交付，其中第 8.3 节的 7 项审核已由 **YHT 本人确认完成**（2026-11-16）；AI 只记录确认事实，不代签、不代替本人说明。
 
@@ -88,7 +88,7 @@
 
 | 检查 | 结果 |
 | --- | --- |
-| 分支与范围 | 从 `develop`（`17fb875`）切出 `yht/round3-data-delivery`，draft PR #31（<https://github.com/zoran-sid/flight-delay-prediction/pull/31>），交叉审阅人 @gghhcf；改动仅 `docs/data.md` 与 `reports/yht/{summary,round3,review}.md` |
+| 分支与范围 | 从 `develop`（`17fb875`）切出 `yht/round3-data-delivery`，PR #31（ready for review）（<https://github.com/zoran-sid/flight-delay-prediction/pull/31>），交叉审阅人 @gghhcf；改动仅 `docs/data.md` 与 `reports/yht/{summary,round3,review}.md` |
 | 只读核对脚本 `D:\work\verify_yht3.py`（仓库外；读 `reports/yht/*.csv`、`reports/zc/context_audit.csv`、`reports/tyx/{metrics,metrics_day_ci,cost_sensitivity}.csv`、`reports/zc/feature_catalog.csv` 与三份 Markdown） | `checks done, failures=0`：1,789,161 / 26,519 / 4,622 / 1,758,020 / 31,141 / 23 / 3,435 / 16,517 / 425 / 112 / 274 / 275、21 行 clock、16 行 cohort、0.688318 / 0.791047 / 0.150073、阈值 0.14、524.35 / 58.37 / 293.71 每千班、20 个特征与 6 个使用结果的特征，全部对上；文档不含旧口径与样例数字 |
 | 字数与时长 | `summary.md` 报告段落 490 字符（447 非空格、312 汉字）；`round3.md` 讲稿 509 非空格字符，按每分钟 240 字约 2.1 分钟 |
 | `git diff --check` | 无空白错误、无冲突标记 |
