@@ -21,7 +21,7 @@
 | 产出 | 文件 |
 | --- | --- |
 | 官方参考标签质量表（13 行） | `reports/yht/label_reference_audit.csv`，`flightdelay/data/quality.py::label_reference_audit` |
-| 时钟与同机前序审计（20 行：raw 4 + clean 16） | `reports/yht/clock_audit.csv`，`flightdelay/data/audit.py::clock_audit` |
+| 时钟与同机前序审计（21 行：raw 4 + clean 17） | `reports/yht/clock_audit.csv`，`flightdelay/data/audit.py::clock_audit` |
 | 样本人群审计（total + 3 切分 + 12 月） | `reports/yht/cohort_audit.csv`，`flightdelay/data/audit.py::cohort_audit` |
 | 边界修复与 2400 语义 | `flightdelay/data/clean.py`：`_valid_hhmm`、`_minutes`、`anomaly_flags` |
 | 参考标签核对口径 | `flightdelay/data/quality.py::label_check`（三行契约不变） |
