@@ -1,6 +1,6 @@
-# YHT 第三轮：数据章节、质量证据与审核交接
+﻿# YHT 第三轮：数据章节、质量证据与审核交接
 
-> 状态：材料草稿（2026-11-16）。数字来自当前仓库里的 `reports/yht/*.csv`、`reports/zc/context_audit.csv` 与 `reports/tyx/*.csv`；不引用 `--sample` 输出，不重训、不新增候选。人工审核项见 `review.md` 第 8 节，状态是**待 YHT 本人确认**。
+> 状态：材料定稿（2026-11-16）。数字来自当前仓库里的 `reports/yht/*.csv`、`reports/zc/context_audit.csv` 与 `reports/tyx/*.csv`；不引用 `--sample` 输出，不重训、不新增候选。人工审核项见 `review.md` 第 8 节，**YHT 本人已确认完成（2026-11-16）**。
 
 ## 1 幻灯片内容草稿（1–2 页）
 
@@ -47,7 +47,7 @@
    不能。这些数按**第一轮本地时钟排序**计算：同机同日航段按各自机场的当地计划起飞时刻排序。第二轮 ZC 的 contract PR（[#19](https://github.com/zoran-sid/flight-delay-prediction/pull/19)，约定见 `docs/contracts.md` 第 5.1 节）把正式特征改成逐日参考钟排序，并要求事件严格早于 T。当前口径的边界在 `reports/zc/context_audit.csv`：`context_non_hour_clock_shift` = 112（原始计划口径，供体含取消/改航）、`schedule_edges_disagree_with_reference_clock` = 274、`inconsistent_or_unknown_duration_inbound_donors_disabled` = 275。两套计数不能相加或互相替换；旧数只用于说明“为什么必须换钟”。文档位置：`docs/data.md` 第 7 节。
 
 3. **排除取消和改航之后，模型到底在预测什么？报告的结论怎么用？**
-   预测对象是 1,758,020 个有到达记录的航班，标签为到达延误不少于 15 分钟；取消 26,519、改航 4,622 不参与训练与评价，也没有预测输出（预测表只对验证 153,765 + 测试 159,937 出 6 个模型的分数）。固定报告期的主模型 PR-AUC 为 0.688318、ROC-AUC 0.791047、Brier 0.150073（`reports/tyx/metrics.csv`，`lgbm`、`test` 行）；代价 5:1 下验证期选出阈值 0.14，报告期每千班约 524 提醒、58 漏报、294 误报（`reports/tyx/cost_sensitivity.csv`，`cost_fn=5`）。数据层只负责标签与排除口径；把结果用于排班时还要另配取消模型，而且提醒容量是业务假设，不是已验证的运营收益。文档位置：`docs/data.md` 第 6 节末与第 9 节。
+   预测对象是 1,758,020 个有到达记录的航班，标签为到达延误不少于 15 分钟；取消 26,519、改航 4,622 不参与训练与评价，也没有预测输出（预测表只对验证 153,765 + 测试 159,937 出 6 个模型的分数）。固定报告期的主模型 PR-AUC 为 0.688318、ROC-AUC 0.791047、Brier 0.150073（`reports/tyx/metrics.csv`，`lgbm`、`test` 行）；代价 5:1 下验证期选出阈值 0.14，报告期每千班约 524 提醒、58 漏报、294 误报（`reports/tyx/cost_sensitivity.csv`，`cost_fn=5.0`）。数据层只负责标签与排除口径；把结果用于排班时还要另配取消模型，而且提醒容量是业务假设，不是已验证的运营收益。文档位置：`docs/data.md` 第 6 节末与第 9 节。
 
 ## 4 证据索引
 
@@ -64,13 +64,13 @@
 | 缺失只发生在取消/改航 | 同上 | `reference_missing_on_completed_flight` / `cancelled_or_diverted_with_reference` | 0 / 0 | 正常到达航班不缺参考值 |
 | 非整小时时差 | `reports/yht/clock_audit.csv` | `clean` 的 `non_integer_clock_shift` | 23（0.0013%） | `clock_shift_min % 60 != 0` |
 | 换钟前后“落地早于起飞” | 同上 | `actual_arrival_before_departure_raw_clock` / `after_clock_shift` | 3,435（0.20%） / 0 | 直接比 `act_arr_ts` 与 `act_dep_ts`；换钟 = 到达时刻减 `clock_shift_min` |
-| 跨午夜 / 22 点后 / 长延误 | 同上 | `arrival_next_day` / `departure_2200_or_later` / `arrival_delay_at_least_6h` / `at_least_24h` | 57,903 / 55,147 / 5,986 / 148 | 计划到达日期落在次日；计划起飞 ≥22:00；`ArrDelay >= 360 / 1440` |
+| 跨午夜 / 22 点后 / 长延误 | 同上 | `arrival_next_day` / `departure_2200_or_later` / `arrival_delay_at_least_6h` / `arrival_delay_at_least_24h` | 57,903 / 55,147 / 5,986 / 148 | 计划到达日期落在次日；计划起飞 ≥22:00；`ArrDelay >= 360 / 1440` |
 | 前序（第一轮本地排序口径） | 同上 | `same_day_predecessor` / `no_same_day_predecessor` / `unconnected_same_day_predecessor` / `predecessor_with_negative_scheduled_ground_time` / `predecessor_order_flip_after_clock_shift` | 1,321,673 / 436,347 / 15,555 / 16,517 / 425 | 同机同日按本地 `crs_dep_ts` 排序取前一航段 |
 | 当前特征路径边界 | `reports/zc/context_audit.csv` | `context_non_hour_clock_shift` / `schedule_edges_disagree_with_reference_clock` / `inconsistent_or_unknown_duration_inbound_donors_disabled` | 112 / 274 / 275 | 原始计划 + 逐日参考钟，事件严格早于 T |
 | 逐日覆盖 | `reports/yht/daily_coverage.csv` | `flights` 列 | 15,026–21,496（均值 19,447） | 每个抽样日全部计划航班 |
 | 月度延误率 | `reports/yht/monthly_summary.csv` | `delay_rate` 列 | 12.19%–28.90% | 有标签航班 |
 | 主模型（引用） | `reports/tyx/metrics.csv` | `model=lgbm, split=test` | PR-AUC 0.688318、ROC-AUC 0.791047、Brier 0.150073 | 固定报告期 159,937 行 |
-| 代价 5:1（引用） | `reports/tyx/cost_sensitivity.csv` | `strategy=lgbm, split=test, cost_fn=5` | 阈值 0.14；524.35 / 58.37 / 293.71 每千班；precision 43.99%、recall 79.80% | 验证期选阈值，报告期评估 |
+| 代价 5:1（引用） | `reports/tyx/cost_sensitivity.csv` | `strategy=lgbm, split=test, cost_fn=5.0` | 阈值 0.14；524.35 / 58.37 / 293.71 每千班；precision 43.99%、recall 79.80% | 验证期选阈值，报告期评估 |
 
 ## 5 引用与 AI 用途
 
@@ -83,5 +83,5 @@
 - **上游（数据）**：`data/flights.parquet` 由 `python main.py dataset` 生成；本项目的 92 天抽样、33 列与排序规则就是 `flight_id` 的定义，下游按 `flight_id` 对接。
 - **下游（特征）**：清洗表提供计划时刻、实际时刻、`clock_shift_min` 与标签；来程口径以 ZC 的 `context_audit.csv` 和 `docs/contracts.md` 第 5.1 节为准，不要用本文件的旧排序计数解释当前特征。
 - **下游（模型 / 评价）**：本文件只给数据口径与排除比例；主模型指标（PR-AUC 0.688318 等）、日级区间与代价表由 TYX 维护（`reports/tyx/`），引用时标“固定报告期（第一轮已查看）”。
-- **给 ZC**：报告 §2 可直接用 `summary.md` 的“报告段落草稿”（约 480 字）；若压缩篇幅，优先保留 1,789,161 → 1,758,020、31,141 与缺失口径、参考钟交接这三组数字。
+- **给 ZC**：报告 §2 可直接用 `summary.md` 的“报告段落草稿”（490 字符）；若压缩篇幅，优先保留 1,789,161 → 1,758,020、31,141 与缺失口径、参考钟交接这三组数字。
 - **给 GSB**：画图或讲“来程特征”时不要用 16,517 / 425 当当前模型的错误率，用 274 / 275；两张表不能混在同一张图里。
