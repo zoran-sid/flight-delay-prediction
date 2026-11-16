@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from typing import Callable
@@ -27,7 +28,7 @@ from ..schema import TARGET, feature_columns, validate_features
 from .calibrate import calibrate
 from .registry import LGBM_PARAMS, make_lgbm
 
-FEATURE_VERSION = "features.parquet:first-round-20-features"
+FEATURE_VERSION = "provided-frame:unversioned"
 SELECTION_MARGIN = 0.003
 TRAINING_THREADS = 8
 
@@ -96,10 +97,9 @@ CALIBRATION_COLUMNS = [
 
 
 def _feature_frame(features: pd.DataFrame) -> pd.DataFrame:
-    """Validate and remove all rows after the fixed validation period."""
-    features = validate_features(features).copy()
+    """Exclude the fixed reporting period before validating any feature/label values."""
     dates = pd.to_datetime(features["flight_date"])
-    return features.loc[dates <= pd.Timestamp(VALID_END)].copy()
+    return validate_features(features.loc[dates <= pd.Timestamp(VALID_END)].copy())
 
 
 def _metric_row(y_true, y_prob) -> dict:
@@ -138,7 +138,7 @@ def _evaluate(
         "candidate": name,
         "status": "evaluated",
         "params": json.dumps(effective_params, sort_keys=True),
-        "feature_version": FEATURE_VERSION,
+        "feature_version": features.attrs.get("feature_version", FEATURE_VERSION),
         "train_start": train_start,
         "train_end": train_end,
         "valid_start": valid_start,
@@ -236,7 +236,7 @@ def temporal_backtest(
                     "window": window,
                     "status": "not_run_no_eligible_candidate",
                     "params": "",
-                    "feature_version": FEATURE_VERSION,
+                    "feature_version": features.attrs.get("feature_version", FEATURE_VERSION),
                     "train_end": train_end,
                     "valid_start": valid_start,
                     "valid_end": valid_end,
@@ -328,9 +328,14 @@ def calibration_validation(features: pd.DataFrame) -> pd.DataFrame:
 
 def run_experiment(ws: Workspace) -> dict[str, pd.DataFrame]:
     """Run the independent second-round experiment and write its three tables."""
+    started = time.perf_counter()
     if not ws.features_path.exists():
         run_stage("features", ws)
-    features = validate_features(pd.read_parquet(ws.features_path))
+    features = _feature_frame(pd.read_parquet(ws.features_path))
+    metadata_path = ws.artifacts / "features_metadata.json"
+    metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+    feature_hash = hashlib.sha256(ws.features_path.read_bytes()).hexdigest()
+    features.attrs["feature_version"] = f"{metadata.get('version', 'unversioned')}:sha256:{feature_hash}"
     validation, fitted = candidate_validation(features)
     backtest = temporal_backtest(features, validation)
     calibration = calibration_validation(features)
@@ -338,6 +343,17 @@ def run_experiment(ws: Workspace) -> dict[str, pd.DataFrame]:
     validation.to_csv(out / "candidate_validation.csv", index=False, lineterminator="\n")
     backtest.to_csv(out / "temporal_backtest.csv", index=False, lineterminator="\n")
     calibration.to_csv(out / "calibration_validation.csv", index=False, lineterminator="\n")
+    (out / "round2_manifest.json").write_text(json.dumps({
+        "feature_version": features.attrs["feature_version"],
+        "features_metadata": metadata,
+        "validation_end": VALID_END,
+        "registered_candidates": CANDIDATES,
+        "selection_margin": SELECTION_MARGIN,
+        "training_threads": TRAINING_THREADS,
+        "elapsed_seconds": time.perf_counter() - started,
+        "new_candidate_count": min(len(CANDIDATES), 4),
+        "test_period_used_for_selection": False,
+    }, ensure_ascii=False, indent=2) + "\n")
     model_dir = ws.artifacts / "round2_models"
     model_dir.mkdir(parents=True, exist_ok=True)
     for name, model in fitted.items():

@@ -1,4 +1,52 @@
-# 第二轮整合记录：ZC 交付版
+# 第二轮整合记录
+
+更新：2026-11-16。五个模块的第二轮实现已整合；各成员的个人审核由本人确认。
+
+## 本轮合并与修正
+
+YHT 的 [#17](https://github.com/zoran-sid/flight-delay-prediction/pull/17)、GSB 的 [#18](https://github.com/zoran-sid/flight-delay-prediction/pull/18) 已先行合入。本次再合入 ZC [#19](https://github.com/zoran-sid/flight-delay-prediction/pull/19)、YHT 文档修正 [#20](https://github.com/zoran-sid/flight-delay-prediction/pull/20)、LSY [#21](https://github.com/zoran-sid/flight-delay-prediction/pull/21)、TYX [#22](https://github.com/zoran-sid/flight-delay-prediction/pull/22)。#22 经用户授权，在整合验证通过后转正式并合并。
+
+整合审查发现 LSY 独立入口会先校验全表、再排除六月，使已排除的六月异常值仍可阻止验证实验。现已先截取训练/验证期，再校验；新增回归测试先复现失败、修复后通过。LSY 实验和 TYX 评价新增输入哈希与特征版本记录，成员小结中的当前指标统一对齐真实输出，保留第一轮调参表为历史记录。
+
+## 统一结果与停止决定
+
+固定 20 个特征、提前量 120 分钟、种子 6163；正式 LightGBM 继续使用 400 棵树、学习率 0.05、127 个叶节点。原始数据未改，SHA-256 为 `2499c91ff71e6ef46258c34d28e285515d7ce32d77d23235494591cf69cb29d6`。
+
+| 检查 | 统一结果 | 采用决定 |
+| --- | --- | --- |
+| LSY 四个预登记候选 | 五月基线 PR-AUC 0.609220；最高 `lgbm_leaf255` 为 0.609918，增益 0.000698 | 未达 0.003 门槛，无候选进入历史回溯，停止追加搜索 |
+| 五月分半校准诊断 | LSY 后半 raw/isotonic/sigmoid Brier 为 0.128769/0.128994/0.128964 | 保留现有正式方案；不以六月选择校准 |
+| 固定六月主模型 | PR-AUC 0.688318、ROC-AUC 0.791047、Brier 0.150073 | 如实报告新上下文口径结果 |
+| 不确定性 | 航班级 PR-AUC 95% 区间 0.6848–0.6915；日期整组区间 0.660250–0.716193 | 分开标明抽样单位；日级仅 8 个抽样日 |
+| 同日期配对比较 | LGBM − logreg PR-AUC 0.107644，日级 95% 区间 0.096250–0.124655 | 作为固定模型比较证据 |
+| 代价 5:1 操作点 | 验证选阈值 0.14；六月 recall 79.80%、precision 43.99%；每千班约 524 提醒、58 漏报、294 误报 | 按业务代价假设解释，并结合人工容量使用 |
+
+TYX 还输出固定代价比 1/2/5/10 的敏感性表及按 flight_id 规则选择的 12 个失败案例，不从案例推断未观测原因。LSY 和 TYX 的分半校准分别实现 sigmoid，细节见 `reports/tyx/evaluation_manifest.json`；保留各自完整结果，不要求逐位相同。正式校准模型仍在完整五月拟合，两种分半诊断均不替换它。
+
+六月在第一轮已查看，本轮是固定报告期。ZC 四组消融与 120 分钟曲线仍沿用相同特征及参数，其完整组已与本次主模型核对一致。模型改进停止决定来自验证门槛，不来自与外部不同数据项目的分数横比。
+
+## 验证与复现
+
+- 全部测试：169 passed，0 skipped；原验收期望值未改。额外执行整合测试 4 passed。
+- 样例 `all/check` 与 LSY 独立入口通过；样例指标仅用于开发验证。
+- 真实 `all`、LSY 独立入口、`check` 均退出 0，分别约 129、95、2 秒；最多 8 线程，无新增搜索、GPU 或付费算力。
+- 计算代码提交 `883b2565761ffd3443bcaa1c9410e0d936a537b4`、命令及耗时见 [统一运行记录](../reports/zc/round2_merge_manifest.json)。LSY/TYX manifest 绑定同一特征 SHA-256 `143cf6758162306ee9596ff9d9133c714f6d61ff449d8847fbd50851232334fa`。
+
+```bash
+python -m pytest
+python main.py all --sample
+python main.py check --sample
+python -m flightdelay.models.round2 --sample
+python main.py all
+python -m flightdelay.models.round2
+python main.py check
+```
+
+`all` 不自动运行 LSY 固定候选实验。个人工作与材料见 [贡献索引](contributions.md)；当前自动验证完成不等同于成员已完成个人审核或课程最终提交。
+
+---
+
+# 2026-11-15 ZC 交付历史记录
 
 日期：2026-11-15。覆盖本次 ZC 的实现、验证、结果和交接；全组最终冻结仍待 LSY/TYX 交付及成员审核。
 

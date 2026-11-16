@@ -1,0 +1,22 @@
+{
+  "prediction_sha256": "c2245688cf95f55bee4be7c9dfd0387ba7ef8a8df2334780e46f0671cf023069",
+  "feature_sha256": "143cf6758162306ee9596ff9d9133c714f6d61ff449d8847fbd50851232334fa",
+  "feature_metadata": {
+    "version": "round2_raw_context_v1",
+    "targets": 1758020,
+    "context_schedules": 1789161,
+    "assumptions": [
+      "published schedules available at T",
+      "final tail assignment assumed known",
+      "same sampled service date only; no missing-day history invented"
+    ],
+    "legacy_api": "build_features(clean) without context preserves first-round behavior"
+  },
+  "chosen_model": "lgbm",
+  "threshold": 0.14,
+  "seed": 6163,
+  "day_bootstrap_resamples": 200,
+  "fixed_test_period_previously_viewed": true,
+  "calibration_diagnostic": "first four May dates fit; last four evaluate and choose thresholds",
+  "sigmoid_definition": "regularized logistic regression on clipped probability logit; distinct from model CV sigmoid calibration"
+}

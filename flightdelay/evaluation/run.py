@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import pandas as pd
+import hashlib
+import json
 
-from ..config import Workspace
+from ..config import SEED, Workspace
 from ..plotting import COLORS, new_figure, save_figure
 from ..schema import validate_predictions
 from ..todo import attempt
@@ -129,6 +131,18 @@ def run(ws: Workspace) -> None:
     for name, table in tables.items():
         if table is not None:
             table.to_csv(out / f"{name}.csv", index=False)
+
+    metadata_path = ws.artifacts / "features_metadata.json"
+    (out / "evaluation_manifest.json").write_text(json.dumps({
+        "prediction_sha256": hashlib.sha256(ws.predictions_path.read_bytes()).hexdigest(),
+        "feature_sha256": hashlib.sha256(ws.features_path.read_bytes()).hexdigest(),
+        "feature_metadata": json.loads(metadata_path.read_text()) if metadata_path.exists() else {},
+        "chosen_model": chosen, "threshold": threshold, "seed": SEED,
+        "day_bootstrap_resamples": 200,
+        "fixed_test_period_previously_viewed": True,
+        "calibration_diagnostic": "first four May dates fit; last four evaluate and choose thresholds",
+        "sigmoid_definition": "regularized logistic regression on clipped probability logit; distinct from model CV sigmoid calibration",
+    }, ensure_ascii=False, indent=2) + "\n")
 
     columns = ["model", "split", "n", "base_rate", "pr_auc", "roc_auc", "accuracy", "brier"]
     print(metrics[columns].to_string(index=False, float_format=lambda v: f"{v:.3f}"))

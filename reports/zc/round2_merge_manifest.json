@@ -1,0 +1,23 @@
+{
+  "date_hong_kong": "2026-11-16",
+  "code_commit": "883b2565761ffd3443bcaa1c9410e0d936a537b4",
+  "data_sha256": "2499c91ff71e6ef46258c34d28e285515d7ce32d77d23235494591cf69cb29d6",
+  "commands": [
+    {
+      "command": "python main.py all",
+      "seconds": 128.92705075000413,
+      "exit_code": 0
+    },
+    {
+      "command": "python -m flightdelay.models.round2",
+      "seconds": 94.70410066703334,
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py check",
+      "seconds": 1.9369999999180436,
+      "exit_code": 0
+    }
+  ],
+  "scope": "Second-round integration, fixed LSY candidates rebuilt on raw-context features; no extra search."
+}

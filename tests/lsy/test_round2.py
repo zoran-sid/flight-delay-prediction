@@ -26,6 +26,14 @@ def test_round2_protocol_ignores_changed_test_rows(features_small):
     assert left.equals(right)
 
 
+def test_round2_protocol_does_not_validate_excluded_test_values(features_small):
+    changed = features_small.copy()
+    test = pd.to_datetime(changed["flight_date"]) > pd.Timestamp("2025-05-31")
+    changed.loc[test, "distance"] = np.inf
+    changed.loc[test, "is_delayed"] = 9
+    pd.testing.assert_frame_equal(_feature_frame(features_small), _feature_frame(changed))
+
+
 def test_round2_evaluation_handles_non_contiguous_input_index(features_small):
     features = features_small.iloc[::3].copy()
     train_dates = pd.to_datetime(features["flight_date"]) <= pd.Timestamp("2025-04-30")
