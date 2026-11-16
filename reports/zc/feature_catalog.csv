@@ -5,11 +5,11 @@ day_of_week,time,False,星期几（1 = 周一 … 7 = 周日）
 is_weekend,time,False,是否周六或周日
 distance,schedule,False,航线距离（英里）
 crs_elapsed_time,schedule,False,计划飞行时长（分钟），缺失时取中位数
-carrier_share,schedule,False,该航司占全部计划航班的份额
-origin_share,schedule,False,出发机场占全部计划航班的份额
-dest_share,schedule,False,到达机场占全部计划航班的份额
-origin_hour_flights,congestion,False,同一天同一出发机场同一小时的计划起飞航班数
-dest_hour_flights,congestion,False,同一天同一到达机场同一小时的计划到达航班数
+carrier_share,schedule,False,该航司占同一抽样日原始计划航班的份额（context 路径）
+origin_share,schedule,False,出发机场占同一抽样日原始计划航班的份额（context 路径）
+dest_share,schedule,False,到达机场占同一抽样日原始计划航班的份额（context 路径）
+origin_hour_flights,congestion,False,同一出发机场完整当地日期小时内的计划航班数（context 路径）
+dest_hour_flights,congestion,False,同一到达机场完整当地日期小时内的计划航班数（context 路径）
 leg_of_day,inbound,False,该飞机当天的第几个计划航段
 tail_flights_that_day,inbound,False,该飞机当天的计划航段总数
 inbound_state,inbound,True,预测时点上一段的状态：0 无上一段，1 未起飞，2 在途，3 已到达

@@ -1,0 +1,39 @@
+{
+  "code_commit": "a3766b960023e28fb825248705806624c333b58a",
+  "data_sha256": "2499c91ff71e6ef46258c34d28e285515d7ce32d77d23235494591cf69cb29d6",
+  "python": "3.12.15",
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0"
+  },
+  "commands": [
+    {
+      "command": "python main.py all",
+      "seconds": 79.15917599992827,
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py audit",
+      "seconds": 18.268381166970357,
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py ablation",
+      "seconds": 46.65642708307132,
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py leadcurve",
+      "seconds": 249.5841701249592,
+      "exit_code": 0
+    },
+    {
+      "command": "python main.py check",
+      "seconds": 1.9414138330612332,
+      "exit_code": 0
+    }
+  ],
+  "reason": "Final rebuild after clock-graph correctness regression; no model or parameter search."
+}

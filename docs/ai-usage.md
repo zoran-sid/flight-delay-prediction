@@ -11,3 +11,4 @@
 | 2026-11-13 | YHT | DeepSeek Harness（deepseek 模型） | 实现 YHT 的三个待完成函数（`daily_coverage`、`label_check`、`anomaly_flags`）和选做的月度汇总与图，补全 `docs/data.md` 的四处“待补”，写 `reports/yht/summary.md` | YHT 本人已复核：逐行看懂实现与文档，在真实数据上重跑 `python -m pytest tests/yht`、`python main.py clean`，核对 `reports/yht/` 下的表与文中的数字 |
 | 2026-11-15 | ZC | Codex | 第一轮合并检查、解决 AI 使用记录冲突、补充校准的 scikit-learn 1.5 兼容处理和 CI、统一重跑真实 reports，整理 docs/integration-round-1.md | 自动核验：116 项测试通过、样例及真实流水线和契约检查通过；scikit-learn 1.5.2 与 1.9.1 各通过 15 项模型测试；整合变更供 ZC 人工复核 |
 | 2026-11-15 | ZC | Codex | 对照用户提供的课程评分 PDF 制定第二轮五人任务、预算/停止规则和验收标准，核对原始公开项目说明并发布 GitHub 任务 | PDF 三页经文字与页面核对；成员账号按已有 PR/提交核实；公开数值仅标为作者报告，尚未复跑；任务完成与人工审核由各成员后续记录 |
+| 2026-11-15 | ZC | Codex | 完成原始供体上下文、共同参考钟、行为测试、四组消融和提前量曲线；统一生成 YHT/GSB 已交付模块的结果，整理 ZC 报告与交接 | 自动验证：155 项测试通过、样例及真实流程和契约检查通过；数据哈希不变，消融完整组与曲线 120 分钟行对齐主模型；低支持时钟边问题经反例修复后重建；人工审核清单留在 reports/zc/review.md 待 ZC 本人确认 |
