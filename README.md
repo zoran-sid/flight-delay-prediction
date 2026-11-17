@@ -10,6 +10,8 @@
 
 **当前任务**：第三轮聚焦最终报告、汇报与个人审核，停止新增模型搜索。五人 Issue、文件范围、验收和排期见 [第三轮任务总表](docs/round-3-tasks.md)；可直接使用 [通用成员提示词](docs/round-3-member-prompt.md)。
 
+**最终材料**：项目报告、可编辑汇报、讲稿与问答见 [docs/final](docs/final/README.md)，评分覆盖及尚待本人完成的验收见 [审查记录](docs/final/readiness-audit.md)。
+
 ## 快速开始
 
 需要 Python 3.10 或以上。

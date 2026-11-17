@@ -1,0 +1,30 @@
+{
+  "date_hong_kong": "2026-11-17",
+  "technical_baseline": "6fbbc8128b5a29715f0f5080b82985e1d73d5350",
+  "data_sha256": "2499c91ff71e6ef46258c34d28e285515d7ce32d77d23235494591cf69cb29d6",
+  "feature_sha256": "143cf6758162306ee9596ff9d9133c714f6d61ff449d8847fbd50851232334fa",
+  "prediction_sha256": "c2245688cf95f55bee4be7c9dfd0387ba7ef8a8df2334780e46f0671cf023069",
+  "report_body_han_characters": 2278,
+  "report_body_latin_numeric_tokens": 79,
+  "report_body_combined_estimate": 2357,
+  "report_body_nonspace_characters": 2969,
+  "word_count_rule": "body excluding headings, cover and references; Han characters plus Latin/numeric tokens counted once",
+  "training_repeated": false,
+  "model_search_reopened": false,
+  "planned_main_slides": 10,
+  "planned_total_seconds": 600,
+  "actual_group_rehearsal_completed": false,
+  "personal_review_status": "YHT confirmed in source; GSB partly machine-checked, personal explanation/timing pending; LSY, TYX, ZC pending actual personal confirmation",
+  "chart_numeric_precision": "12 significant digits in new chart workbook snapshots; source CSV/evidence.json retain full precision",
+  "presentation_artifact_ref": "artifact_hnw6sWAMfYqMkQ-EMiujA2UBI00n18-0",
+  "merged_member_prs": [
+    32,
+    33,
+    31,
+    34
+  ],
+  "native_charts": 5,
+  "embedded_chart_workbooks": 5,
+  "native_tables": 6,
+  "pptx_validation_sha256": "8d5107d637fe7ac505259c85d84de32c219bfcf61c5d91283dcdd657a48e7170"
+}
