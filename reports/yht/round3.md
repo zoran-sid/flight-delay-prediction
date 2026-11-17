@@ -58,7 +58,7 @@
 | 建模目标 | `reports/yht/cohort_audit.csv` | `group=total` 的 `modellable` | 1,758,020 | 有到达记录（`ArrDelay` 有值） |
 | 排除合计与比例 | `reports/yht/cohort_audit.csv` | `group=total` 的 `excluded` / `exclude_rate` | 31,141 / 0.017405 | 取消 + 改航 |
 | 三切分 | `reports/yht/cohort_audit.csv` | `group=split` 三行 `modellable` | 1,444,318 / 153,765 / 159,937 | train / valid / test；排除率 1.76% / 1.18% / 2.07% |
-| 延误率 | `reports/yht/status_summary.csv` | `item=delayed` 的 `share_of_flights` | 0.205078 | 有标签航班中 `ArrDelay >= 15` |
+| 延误率 | `reports/yht/status_summary.csv` | `item=delayed` 的 `share_of_flights` | 0.205078 | 分子为延误航班，分母为全部 1,789,161 条计划；有标签航班延误率为 20.870% |
 | 标签一致 | `reports/yht/label_check.csv` | `item=agree/ disagree/ unlabelled` | 1,758,020 / 0 / 0 | 我们 `ArrDelay>=15` vs 官方 `ArrDel15` |
 | 参考标签缺失 | `reports/yht/label_reference_audit.csv` | `check=reference_missing` | 31,141（1.74%） | `ArrDel15` 为空 |
 | 缺失只发生在取消/改航 | 同上 | `reference_missing_on_completed_flight` / `cancelled_or_diverted_with_reference` | 0 / 0 | 正常到达航班不缺参考值 |

@@ -19,11 +19,11 @@ LightGBM 的固定参数为 `n_estimators=400`、`learning_rate=0.05`、`num_lea
 
 第二轮预登记四个 LightGBM 候选，只用五月验证期选择。当前基线 PR-AUC 为 0.609220，最高候选 `lgbm_leaf255` 为 0.609918，增益 0.000698，小于预先设定的 0.003 投入门槛。因此四个候选均停止，两个历史回溯显示 `not_run_no_eligible_candidate`；这表示按协议停止，不是缺少实验或伪造稳定性结果。第三轮不新增候选、不降低门槛，也不重跑历史回溯。
 
-校准要区分两种口径：正式 `lgbm_cal` 使用完整五月验证期拟合；LSY 分半诊断只用五月前四个抽样日拟合、后四个评价。分半诊断的 raw、isotonic、sigmoid Brier 分别为 0.128769、0.128994、0.128964，没有足够证据替换正式方案。TYX 的 sigmoid 是独立记录的正则逻辑映射，不能与 LSY 的交叉验证校准实现混为同一对象。
+校准要区分两种口径：正式 `lgbm_cal` 使用完整五月验证期拟合；LSY 分半诊断只用五月前四个抽样日拟合、后四个评价。分半诊断的 raw、isotonic、sigmoid Brier 分别为 0.128769、0.128994、0.128964，没有足够证据替换正式方案。TYX 的 sigmoid 是对概率 logit 的正则逻辑映射；LSY 使用冻结基础模型上的 sklearn sigmoid。类名含 CV 不代表本诊断对校准期做了交叉验证，两者分别记录。
 
 ## 2. 约 2 分钟讲稿
 
-我负责模型阶梯、参数选择和校准说明。我们先用 `prior` 和 `hour_rate` 建立不使用机器学习的比较，再加入逻辑回归和 LightGBM。在当前统一的原始上下文特征和时间切分下，六月固定报告期的 PR-AUC 从 0.289 的 prior、0.417 的 hour_rate、0.581 的 logreg 提升到 0.688 的 LightGBM；ROC-AUC 也从 0.500、0.685、0.742 提升到 0.791。因此最终保留 LightGBM，但这只是固定报告期的模型比较，不把六月当作第二轮新的独立测试。
+我负责模型阶梯、参数选择和校准说明。我们先用 `prior` 和 `hour_rate` 建立不使用机器学习的比较，再加入逻辑回归和 LightGBM。在当前统一的原始上下文特征和时间切分下，六月固定报告期的 PR-AUC 从 0.289 的 prior、0.417 的 hour_rate、0.581 的 logreg 提升到 0.688 的 LightGBM；ROC-AUC 也从 0.500、0.685、0.742 提升到 0.791。正式选择依据五月验证 PR-AUC：LGBM 0.609220，高于 logreg 0.486643、hour_rate 0.301821 与 prior 0.223354；六月只固定报告。
 
 正式 LightGBM 使用 400 棵树、学习率 0.05、127 个叶节点和种子 6163。历史逻辑回归搜索的最优 C=10 只作为历史记录，正式 registry 仍是 C=1，避免把搜索日志和冻结配置混在一起。第二轮预先登记四个 LightGBM 候选，只在五月验证期比较。基线 PR-AUC 是 0.609220，最高候选是 0.609918，只提高 0.000698，低于预先规定的 0.003 门槛，所以没有候选进入历史回溯，也没有为追求结果继续搜索。
 
@@ -33,7 +33,7 @@ LightGBM 的固定参数为 `n_estimators=400`、`learning_rate=0.05`、`num_lea
 
 ### 问题一：为什么最终使用 LightGBM？
 
-答：在同一特征、切分和固定报告口径下，LightGBM 的六月 PR-AUC/ROC-AUC 为 0.688318/0.791047，高于 logreg 的 0.580674/0.742147、hour_rate 的 0.416976/0.685429 和 prior 的 0.289008/0.500000。依据是 `reports/tyx/metrics.csv` 的 `model`、`split=test`、`pr_auc` 和 `roc_auc` 列；这是模型比较证据，不是因果结论。
+答：依据五月验证期 PR-AUC 选择：LightGBM 0.609220，高于 logreg 0.486643、hour_rate 0.301821、prior 0.223354，校准版本不参与选模。依据为 `reports/tyx/metrics.csv` 的 `split=valid`；六月 PR-AUC 0.688318 只作固定报告，不作为选择理由。
 
 ### 问题二：为什么最高候选没有采用？
 
@@ -54,7 +54,7 @@ LightGBM 的固定参数为 `n_estimators=400`、`learning_rate=0.05`、`num_lea
 | 回溯状态 | `reports/lsy/temporal_backtest.csv`，`status` 列 | 两个窗口均 `not_run_no_eligible_candidate` |
 | 校准诊断 | `reports/lsy/calibration_validation.csv`，`method`、`brier`、日期列 | raw 0.1287686063；isotonic 0.1289944619；sigmoid 0.1289641409 |
 | 版本与冻结 | `reports/lsy/round2_manifest.json`、`reports/zc/round2_merge_manifest.json` | 特征版本 `round2_raw_context_v1`；种子 6163；8 线程；测试期未用于选择；整合代码提交 `883b256` |
-| 校准实现差异 | `reports/tyx/evaluation_manifest.json` | TYX sigmoid 为正则逻辑映射；与 LSY CV 校准分开记录 |
+| 校准实现差异 | `reports/tyx/evaluation_manifest.json` | TYX sigmoid 为正则逻辑映射；与 LSY 冻结模型的 sklearn sigmoid 校准分开记录 |
 
 ## 5. 上下游关系、限制与引用
 

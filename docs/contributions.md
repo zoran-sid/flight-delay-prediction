@@ -23,3 +23,7 @@
 ## 第三轮交付入口
 
 第三轮沿用五人模块，任务及交叉审阅人见 [任务总表](round-3-tasks.md)，总览为 [Issue #29](https://github.com/zoran-sid/flight-delay-prediction/issues/29)。YHT #24、GSB #25、ZC #26、LSY #27、TYX #28 用于记录本轮材料、PR、核验和本人实际审核；发布任务不表示已经完成。
+
+## 第三轮整合状态 2026-11-17
+
+LSY [#32](https://github.com/zoran-sid/flight-delay-prediction/pull/32)、TYX [#33](https://github.com/zoran-sid/flight-delay-prediction/pull/33)、YHT [#31](https://github.com/zoran-sid/flight-delay-prediction/pull/31)、GSB [#34](https://github.com/zoran-sid/flight-delay-prediction/pull/34) 已按收口顺序合入。ZC完成本人的 [第三轮材料](../reports/zc/round3.md)、全组报告、PPT和讲稿问答，详见 [最终材料](final/README.md)。材料整合和人工验收分开记录，完整状态见 [审查表](final/readiness-audit.md)。
