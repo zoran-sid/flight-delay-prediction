@@ -34,7 +34,7 @@
 
 3. **模型主要依赖"这架飞机上一段飞得怎么样"，且相关特征会分摊重要性。** 调参后 LightGBM 的置换重要性：`inbound_delay` 0.294（±0.003）、`inbound_sched_gap` 0.202（±0.003）、`inbound_state` 0.049、`leg_of_day` 0.045、`origin_overdue_departures` 0.023（`importance_lgbm.csv`）。按信息来源合并后，来程飞机组 0.599，占全部置换重要性的 **77.2%**；计划规模 9.4%、出发机场近况 6.7%、航线 4.4%、时刻 2.3%（`importance_groups_lgbm.csv`）。顺序消融里，加入来程信息使验证 PR-AUC 从 0.321 升到 0.593、再加机场状态到 0.609（`ablation.csv`）；单一特征的数字会被同组高度相关的特征分摊，分组数也不等于联合置换或重训消融。
 
-4. **把概率变成提醒：容量和误报是可算的。** 验证期选出的阈值 0.14 在测试期给出 recall 79.8%、precision 44.0%（`reports/tyx/metrics_at_threshold.csv`）。按 n=159,937、正类率 28.9% 折算：约 83,860 条提醒，其中约 36,888 条是真延误、约 46,972 条是误报，即**每 1,000 班约 524 条提醒、其中约 294 条误报、约 58 条漏报**（`reports/tyx/cost_sensitivity.csv`，cost_fn=5）。这是"漏报代价设为误报 5 倍"下的取舍，不是最优业务阈值；提醒容量由可用人力决定，不搬运这个数字。
+4. **把概率变成提醒：容量和误报是可算的。** 验证期选出的阈值 0.14 在测试期给出 recall 79.8%、precision 44.0%（`reports/tyx/metrics_at_threshold.csv`）。按 n=159,937、正类率 28.9% 折算：约 83,863 条提醒，其中约 36,888 条是真延误、约 46,975 条是误报，即**每 1,000 班约 524 条提醒、其中约 294 条误报、约 58 条漏报**（`reports/tyx/cost_sensitivity.csv`，cost_fn=5）。这是"漏报代价设为误报 5 倍"下的取舍，不是最优业务阈值；提醒容量由可用人力决定，不搬运这个数字。
 
 5. **外围证据**：测试期 LightGBM PR-AUC 0.688（95% 航班级 bootstrap 0.6848–0.6915）、ROC-AUC 0.791、Brier 0.150（`reports/tyx/metrics.csv`、`metrics_ci.csv`）。按日期重抽的区间更宽（0.6603–0.7162，仅 8 个抽样日，`metrics_day_ci.csv`），两种口径不混写。校准版 `lgbm_cal` 的 Brier 略低（0.149）但 PR-AUC 0.682，且校准模型在验证期拟合过，**重要性不用于选模型**。
 
