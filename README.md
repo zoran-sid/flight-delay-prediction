@@ -35,6 +35,10 @@ python -m pytest                     # 全部测试
 python main.py all                   # 耗时与内存依硬件而异；图表写入 reports/<缩写>/
 ```
 
+## 交互式 Notebook
+
+[航班延误分析 Notebook](notebooks/flight_delay_analysis.ipynb) 展示原始数据规模、清洗与标签核对、一个完整抽样日的特征构造、时间切分、调参结果和提醒门槛。以安装了项目依赖的 Python 内核打开，从仓库根目录或 `notebooks/` 逐格运行。数据处理直接读取真实数据，模型对比读取已保存的实验结果。
+
 ## 常用命令
 
 | 命令 | 作用 |
